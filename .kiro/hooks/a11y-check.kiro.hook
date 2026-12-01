@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "name": "a11y-check",
+  "description": "Check accessibility when UI components change",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/components/**/*.tsx", "src/app/**/*.tsx"] },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A UI file changed. Review it for keyboard access, visible focus, labels on controls, contrast of text (WCAG AA), reduced-motion handling for animations, and captions for any audio. Run `npm run e2e -- --grep accessibility` if a dev or build server is available."
+  }
+}
