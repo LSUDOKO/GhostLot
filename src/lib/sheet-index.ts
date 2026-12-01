@@ -17,6 +17,8 @@ export const SheetSchema = z.object({
   regionOffset: Tuple2,
   regionSize: Tuple2,
   controlPoints: z.array(z.object({ px: Tuple2, geo: Tuple2 })),
+  /** OIM trim polygon (lon/lat ring) that removes the sheet margins; null if OIM has none. */
+  mask: z.array(Tuple2).min(3).nullable(),
   sourceUrl: z.url(),
   locItemUrl: z.url(),
 });
