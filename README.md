@@ -1,0 +1,69 @@
+# GhostLot
+
+**What lies beneath your address.** Type a US address, travel back 100 years, and see what stood on that lot. GhostLot reads Library of Congress Sanborn fire-insurance maps (published 1930 or earlier), flags past gas tanks, dry cleaners and paint works, cross-checks EPA records, and gives a **Haunting Score**.
+
+[![CI](https://github.com/LSUDOKO/GhostLot/actions/workflows/ci.yml/badge.svg)](https://github.com/LSUDOKO/GhostLot/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-orange)
+![Category: Resurrection](https://img.shields.io/badge/category-Resurrection-purple)
+
+> **Screening tool, not a Phase I ESA or legal advice. Talk to a professional.**
+
+Live demo: _coming with the launch milestone_ · Demo video: _coming_
+
+## Problem
+
+Phase I Environmental Site Assessments (ASTM E1527-21) use fire-insurance maps to find past polluting uses. Consultants pay for that history. Homebuyers, renters, parents, community groups and small-city planners get nothing free. GhostLot gives them a first screen, with the evidence shown.
+
+## Status
+
+Foundation only. Features are built one per PR, F1 to F12, in the order in [docs/PLAN.md](docs/PLAN.md). The spec for each is in [docs/FEATURES.md](docs/FEATURES.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Browser: Next.js + MapLibre + R3F] -->|address| G[US Census Geocoder]
+  U --> API[/api/v1/]
+  API --> OIM[OldInsuranceMaps tiles]
+  API --> LOC[LoC IIIF crops]
+  API --> BR[Claude on Amazon Bedrock]
+  API --> EPA[EPA FRS + UST Finder]
+  API --> OSM[Overpass / OpenStreetMap]
+  MCP[ghostlot-mcp] --> API
+```
+
+## Data sources and licenses
+
+| Data                      | Source                              | License                                                         |
+| ------------------------- | ----------------------------------- | --------------------------------------------------------------- |
+| Sanborn sheets            | Library of Congress (IIIF)          | Public domain. GhostLot uses only editions from 1930 or earlier |
+| Georeferenced tiles       | OldInsuranceMaps.net                | Attribution "OldInsuranceMaps; LOC". No accuracy guarantee      |
+| Geocoding                 | US Census Geocoder                  | US government data                                              |
+| Facilities, cleanup sites | EPA FRS                             | US government data                                              |
+| Tanks                     | EPA UST Finder (2018-2021 snapshot) | US government data                                              |
+| Schools, parks            | OpenStreetMap                       | ODbL                                                            |
+
+Verified details and caveats: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+
+## Setup
+
+Requires Node.js 22 or newer.
+
+```bash
+git clone https://github.com/LSUDOKO/GhostLot.git
+cd GhostLot
+npm install
+cp .env.example .env.local   # fill in values as features need them
+npm run dev                  # http://localhost:3000
+```
+
+Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run e2e` (first run: `npx playwright install chromium`), `npm run build`.
+
+## Built with Kiro
+
+Steering, specs, hooks, custom agents and MCP servers live in [`.kiro/`](.kiro). Notes on how each was used: [docs/KIRO_LOG.md](docs/KIRO_LOG.md).
+
+## License
+
+[MIT](LICENSE). Map data keeps its own terms, listed above.
