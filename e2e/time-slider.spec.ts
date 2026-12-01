@@ -16,7 +16,7 @@ test("F2: the old map loads, the slider moves through editions, swipe compare wo
   await page.goto("/");
   await page.getByLabel("US street address").fill("1 S High St, Columbus, OH 43215");
   await page.getByRole("button", { name: "Travel back" }).click();
-  await expect(page.getByRole("heading", { name: "Old map" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Old map", exact: true })).toBeVisible({
     timeout: 20_000,
   });
 

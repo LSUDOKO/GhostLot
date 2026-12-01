@@ -1,0 +1,22 @@
+{
+  "note": "Real Library of Congress IIIF crops (public domain). Expected labels were read from the images by Kiro on 2026-12-02 and need a human check before they count as hand-checked. Only labels that are clearly legible are listed; the model may find more.",
+  "reviewedByHuman": false,
+  "samples": [
+    {
+      "file": "columbus-1921-p21-high-broad.jpg",
+      "source": "https://tile.loc.gov/image-services/iiif/service:gmd:gmd408m:g4084m:g4084cm:g4084cm_g06656192101:06656_01_1921-0021/5339,1098,800,800/800,/0/default.jpg",
+      "sheet": "Columbus, Ohio | 1921 | Vol. 1 p21 (OIM layer 6155)",
+      "mustInclude": [{ "labelContains": "CISTERN", "category": "none" }],
+      "mustNotIncludeHazards": true
+    },
+    {
+      "file": "columbus-1891-p9-high-broad.jpg",
+      "source": "https://tile.loc.gov/image-services/iiif/service:gmd:gmd408m:g4084m:g4084cm:g4084cm_g066561891:06656_1891-0009/1545,4445,800,800/800,/0/default.jpg",
+      "sheet": "Columbus, Ohio | 1891 p9 (OIM layer 82071)",
+      "mustInclude": [
+        { "labelContains": "BANK", "category": "none", "material": "stone" }
+      ],
+      "mustNotIncludeHazards": false
+    }
+  ]
+}
