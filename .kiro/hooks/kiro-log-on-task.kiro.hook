@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "name": "kiro-log-on-task",
+  "description": "Update docs/KIRO_LOG.md when a spec task is completed",
+  "version": "1",
+  "when": { "type": "postTaskExecution" },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A spec task just finished. Append an entry to docs/KIRO_LOG.md: date, spec and task, which Kiro features were used (specs, hooks, agents, MCP, powers, skills, Crew), what any hook caught, and anything that differed between Kiro IDE, CLI and Crew. Only record what actually happened."
+  }
+}

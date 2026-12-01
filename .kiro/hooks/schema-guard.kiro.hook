@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "name": "schema-guard",
+  "description": "Re-run golden-sample extraction tests when the map-reading prompt or schema changes",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/extract/**/*.ts", "src/extract/**/*.md"] },
+  "then": {
+    "type": "askAgent",
+    "prompt": "The extraction prompt or schema changed. Run `npx vitest run src/extract` (golden samples). Report any regression in label, category, or confidence versus the golden files. Do not edit golden files to make tests pass."
+  }
+}

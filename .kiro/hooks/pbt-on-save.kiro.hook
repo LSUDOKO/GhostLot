@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "name": "pbt-on-save",
+  "description": "Run fast-check property tests when core logic changes",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/core/**/*.ts"] },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A file in src/core changed. Run `npx vitest run src/core` and report failures. If a property fails, do not weaken it: find the cause, and append the failing input, cause and fix to docs/KIRO_LOG.md under 'Property-test bugs caught'."
+  }
+}

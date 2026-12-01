@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "name": "mcp-docs-sync",
+  "description": "Regenerate MCP tool docs when ghostlot-mcp code changes",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["mcp/**/*.ts"] },
+  "then": {
+    "type": "askAgent",
+    "prompt": "The ghostlot-mcp code changed. Regenerate the tool list in docs/MCP_TOOLS.md and the MCP section of README.md from the tool definitions (name, description, input schema). Keep them exactly in sync with the code."
+  }
+}
