@@ -6,6 +6,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- F5 Haunting Score: 0-100 with calm / uneasy / haunted / cursed, every factor listed, disclaimer in the card, next steps. Pure scoring in `src/core/score.ts` with fast-check properties (monotonic, bounded, distance, uncertain items, order-independent). No score is shown when there is no map reading.
+
 - F3 map reading: LoC IIIF crop around the lot for each covering sheet, Claude on Amazon Bedrock (Converse) with the Sanborn legend prompt and a zod schema (retry once), legend classifier for hazard categories, uncertain items (confidence < 0.6) flagged, evidence crop for every use, file cache per sheet/crop/prompt/model. `GET /api/v1/history`. Without Bedrock configured, shows the real crops and makes no claims.
 
 - F2 old-map overlay: OldInsuranceMaps tiles over the basemap for every pre-1931 sheet within 300 m, edition time slider with 400 ms crossfade, opacity control, swipe compare (keyboard and pointer), mild sepia tint (toggle), fog transition (off under reduced motion), estimated alignment error from OIM control points, source links per sheet. `overlaySheets` in `GET /api/v1/sheets`.

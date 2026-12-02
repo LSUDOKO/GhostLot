@@ -29,6 +29,9 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 - 2026-12-02, F3: the machine's AWS CLI profile holds root credentials. The Bedrock adapter passes credentials from env vars explicitly, so the SDK cannot fall back to that profile. F3 was built and tested on the unconfigured path; the live model run is blocked until an IAM user limited to `bedrock:InvokeModel` exists.
 - 2026-12-02, F3: a sheet's bbox can contain the lot while its image does not (1921 p22: the lot maps to pixel y = -12). `lotCrop` returns null for those and they are skipped, instead of sending an empty crop to the model.
 
+- 2026-12-02, F5: the first "every factor is listed" property only checked reasons it found, so it could never fail. Rewritten to require that the reasons are exactly the confident hazards within 400 m. It passed at 1000 runs.
+- 2026-12-02, F5: epa.ohio.gov returned 404 to every automated request, so it could not be verified. The score card links EPA's state agency directory (HTTP 200) instead.
+
 ## Hooks that fired and what they caught
 
 None yet.
@@ -38,6 +41,7 @@ None yet.
 - F1: `.kiro/specs/f01-address-search/` (EARS requirements, design with properties, tasks).
 - F2: `.kiro/specs/f02-time-slider/`.
 - F3: `.kiro/specs/f03-ai-medium/`.
+- F5: `.kiro/specs/f05-haunting-score/`.
 
 ## Powers, skills, MCP servers used
 
