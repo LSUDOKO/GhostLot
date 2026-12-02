@@ -8,6 +8,7 @@ import { AddressSearch } from "./AddressSearch";
 import { MapView, type Overlay } from "./MapView";
 import { OverlayControls, type CompareMode } from "./OverlayControls";
 import { SwipeCompare } from "./SwipeCompare";
+import { HistoryPanel } from "./HistoryPanel";
 
 export type SheetSummary = {
   id: string;
@@ -122,6 +123,9 @@ export function GhostLotApp() {
             shownSheets={shownSheets}
             tilesLoading={tiles === "loading"}
           />
+        )}
+        {data && data.sheets.length > 0 && (
+          <HistoryPanel key={data.point.join(",")} point={data.point} />
         )}
 
         <p

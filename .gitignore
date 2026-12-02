@@ -49,3 +49,6 @@ next-env.d.ts
 /coverage/
 *.log
 /public/maplibre/
+
+# Extraction cache (src/lib/cache.ts)
+/.cache/

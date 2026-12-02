@@ -26,6 +26,9 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 - 2026-12-02, F2: the e2e test for the overlay found zero OIM tile requests. Cause: Turbopack does not emit MapLibre 6's module worker, so `Worker failed to load` and no tiles of any kind loaded in the production build (the F1 basemap was blank too; F1's tests did not look at the map). Fix: `scripts/copy-maplibre-worker.mjs` (predev/prebuild) and `setWorkerUrl`.
 - 2026-12-02, F2: OIM layer COGs include each sheet's paper margins, so neighbouring sheets covered each other. OIM's public map page carries a per-layer trim mask; the index now stores it and tiles are clipped to it client-side through a MapLibre custom protocol. Only 56 of 143 Columbus sheets have a mask on OIM; the others show unclipped.
 
+- 2026-12-02, F3: the machine's AWS CLI profile holds root credentials. The Bedrock adapter passes credentials from env vars explicitly, so the SDK cannot fall back to that profile. F3 was built and tested on the unconfigured path; the live model run is blocked until an IAM user limited to `bedrock:InvokeModel` exists.
+- 2026-12-02, F3: a sheet's bbox can contain the lot while its image does not (1921 p22: the lot maps to pixel y = -12). `lotCrop` returns null for those and they are skipped, instead of sending an empty crop to the model.
+
 ## Hooks that fired and what they caught
 
 None yet.
@@ -34,6 +37,7 @@ None yet.
 
 - F1: `.kiro/specs/f01-address-search/` (EARS requirements, design with properties, tasks).
 - F2: `.kiro/specs/f02-time-slider/`.
+- F3: `.kiro/specs/f03-ai-medium/`.
 
 ## Powers, skills, MCP servers used
 
