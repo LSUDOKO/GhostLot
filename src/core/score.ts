@@ -15,6 +15,8 @@ export type ScoredHazard = {
   confidence: number;
   /** Short description of a matching EPA record, or null. */
   epaMatch: string | null;
+  /** Centre of the old footprint, for EPA matching (F4). */
+  center?: LonLat;
 };
 
 export type Reason = {
@@ -177,6 +179,7 @@ export function groupHazards(uses: UseLike[]): ScoredHazard[] {
       years: [...new Set(g.members.map((m) => m.year))].sort((a, b) => a - b),
       confidence: Math.max(...g.members.map((m) => m.confidence)),
       epaMatch: null,
+      center: g.c,
     };
   });
 }

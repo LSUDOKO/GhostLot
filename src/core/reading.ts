@@ -71,13 +71,7 @@ export function toHistoricUses(input: ReadingInput): HistoricUse[] {
   for (const it of items) {
     const b = clampBox(it.bbox, seen[0], seen[1]);
     if (!b) continue;
-    // A box off the sheet image has no evidence crop, so it makes no claim.
-    const full = clampBox(
-      [crop[0] + b[0] * sx, crop[1] + b[1] * sy, b[2] * sx, b[3] * sy],
-      imgW,
-      imgH,
-    );
-    if (!full) continue;
+    const full: PxBox = [crop[0] + b[0] * sx, crop[1] + b[1] * sy, b[2] * sx, b[3] * sy];
     const corners: [number, number][] = [
       [full[0], full[1]],
       [full[0] + full[2], full[1]],
@@ -101,12 +95,11 @@ export function toHistoricUses(input: ReadingInput): HistoricUse[] {
       Math.max(...lats),
     ];
     const pad = Math.max(40, 0.25 * Math.max(full[2], full[3]));
-    const ev =
-      clampBox(
-        [full[0] - pad, full[1] - pad, full[2] + 2 * pad, full[3] + 2 * pad],
-        imgW,
-        imgH,
-      ) ?? full;
+    const ev = clampBox(
+      [full[0] - pad, full[1] - pad, full[2] + 2 * pad, full[3] + 2 * pad],
+      imgW,
+      imgH,
+    ) ?? [full[0], full[1], full[2], full[3]];
     out.push({
       sheetId: sheet.id,
       year: sheet.year,
@@ -118,17 +111,8 @@ export function toHistoricUses(input: ReadingInput): HistoricUse[] {
       uncertain: it.confidence < MIN_CONFIDENCE,
       footprint: ring,
       distanceMeters: distanceToBounds(point, bounds),
-      evidenceRegion: roundInside(ev, imgW, imgH),
+      evidenceRegion: ev.map(Math.round) as PxBox,
     });
   }
   return out;
-}
-
-/** Integer pixel box that still lies inside a w x h image (floor the start, ceil the end). */
-function roundInside([x, y, w, h]: PxBox, imgW: number, imgH: number): PxBox {
-  const x0 = Math.max(0, Math.floor(x));
-  const y0 = Math.max(0, Math.floor(y));
-  const x1 = Math.min(imgW, Math.ceil(x + w));
-  const y1 = Math.min(imgH, Math.ceil(y + h));
-  return [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
 }
