@@ -4,6 +4,10 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+
+- Dependencies: react and react-dom 19.3.1 (together), eslint 10, GitHub Actions checkout/setup-node/upload-artifact v7. Dependabot now groups React packages, watches `mcp/`, and skips majors of `@types/node` (runtime is Node 22) and `typescript` (typescript-eslint does not support TypeScript 7 yet).
+
 ### Fixed
 
 - No score when the map sheets could not be read (outage or schema failure); previously this showed "Calm 0". Partial readings are scored with a note (`src/core/readiness.ts`).
