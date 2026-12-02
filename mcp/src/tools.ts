@@ -92,4 +92,16 @@ export const TOOLS: ToolDef[] = [
     inputSchema: { address: z.string().min(1).max(200).describe("US street address") },
     run: ({ address }) => api("/api/v1/score", { address: address as string }),
   },
+  {
+    name: "sweep",
+    title: "Sensitive places on old polluting uses",
+    description:
+      "Find schools, kindergartens, daycares, playgrounds and parks (OpenStreetMap) in a box of up to 4 km² and rank them by Haunting Score, with reasons and sources. Places without a map reading are listed unscored.",
+    inputSchema: {
+      bbox: z
+        .tuple([lon, lat, lon, lat])
+        .describe("[west, south, east, north] in degrees"),
+    },
+    run: ({ bbox }) => api("/api/v1/sweep", { bbox: (bbox as number[]).join(",") }),
+  },
 ];

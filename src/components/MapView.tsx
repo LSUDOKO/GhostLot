@@ -33,8 +33,13 @@ type Props = {
   /** F6 ghost buildings (fill-extrusion). Null hides them. */
   ghosts?: GhostCollection | null;
   onGhostClick?: (index: number) => void;
+  /** F7 sweep places; scored ones feed a heat map weighted by score. */
+  sweepPoints?: SweepPoint[];
   className?: string;
 };
+
+export type SweepPoint = { id: string; lon: number; lat: number; score: number | null };
+const SWEEP = "sweep";
 
 type GhostCollection = ReturnType<typeof ghostBuildings>;
 const GHOSTS = "ghosts";
@@ -66,6 +71,7 @@ export function MapView({
   pins = [],
   ghosts = null,
   onGhostClick,
+  sweepPoints = [],
   className,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -82,6 +88,7 @@ export function MapView({
     pins,
     ghosts,
     onGhostClick,
+    sweepPoints,
   });
   useEffect(() => {
     latest.current = {
@@ -94,6 +101,7 @@ export function MapView({
       pins,
       ghosts,
       onGhostClick,
+      sweepPoints,
     };
   });
 
@@ -131,6 +139,40 @@ export function MapView({
             "circle-stroke-width": 2,
           },
         });
+        map.addSource(SWEEP, { type: "geojson", data: sweepGeoJson(l.sweepPoints) });
+        map.addLayer(
+          {
+            id: "sweep-heat",
+            type: "heatmap",
+            source: SWEEP,
+            filter: ["!=", ["get", "score"], -1],
+            paint: {
+              "heatmap-weight": ["/", ["get", "score"], 100],
+              "heatmap-radius": 40,
+              "heatmap-opacity": 0.6,
+            },
+          },
+          PINS,
+        );
+        map.addLayer(
+          {
+            id: "sweep-places",
+            type: "circle",
+            source: SWEEP,
+            paint: {
+              "circle-radius": 6,
+              "circle-color": [
+                "case",
+                ["==", ["get", "score"], -1],
+                "#a1a1aa",
+                "#fcd34d",
+              ],
+              "circle-stroke-color": "#0a0a0a",
+              "circle-stroke-width": 2,
+            },
+          },
+          PINS,
+        );
         // Ghost buildings sit above the old map and below the EPA pins.
         map.addSource(GHOSTS, { type: "geojson", data: l.ghosts ?? EMPTY });
         for (const id of GHOST_LAYERS) {
@@ -196,6 +238,14 @@ export function MapView({
     if (src && "setData" in src)
       (src as { setData: (d: unknown) => void }).setData(pinsGeoJson(pins));
   }, [pins]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    const src = map.getSource(SWEEP);
+    if (src && "setData" in src)
+      (src as { setData: (d: unknown) => void }).setData(sweepGeoJson(sweepPoints));
+  }, [sweepPoints]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -306,6 +356,17 @@ function pinsGeoJson(pins: Pin[]) {
       type: "Feature" as const,
       id: p.id,
       properties: { label: p.label },
+      geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] },
+    })),
+  };
+}
+
+function sweepGeoJson(points: SweepPoint[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: points.map((p) => ({
+      type: "Feature" as const,
+      properties: { id: p.id, score: p.score ?? -1 },
       geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] },
     })),
   };

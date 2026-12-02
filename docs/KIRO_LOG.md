@@ -14,6 +14,8 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 
 - 2026-12-02, F2, tile-corner property in `tilemath`. Counterexample: `{z:21, x:0, y:1957291}`, corner off by 1.19e-6 px against a 1e-6 px tolerance. Cause: double precision after the mercator round trip at z21, not a logic error. Fix: tolerance set to 1e-4 px with the reason in the test; the property is otherwise unchanged.
 
+- 2026-12-02, F7, `rankPlaces` stable-order property. Counterexample: two rows for `osm:node/5` that differ only in `covered`. Cause: no tie-break on coverage, and the generator allowed duplicate places that a real sweep never produces. Fix: covered places sort first on ties; the generator now gives one row per place, matching `placesIn`.
+
 ## Findings while building
 
 - 2026-12-02, F1: the OIM catalogue API needs a key, but each public map page (`/map/<volume>`) embeds every georeferenced layer with its TileJSON, bounds and ground control points. `scripts/build-sheet-index.mjs` reads that public data. The page also embeds OIM's own API key; GhostLot does not use it.
@@ -41,6 +43,8 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 - 2026-12-02, F6: the simple-polygon check first computed the shoelace area on absolute lon/lat (~-83, 40). For a one-pixel footprint the rounding error (~7e-13 deg^2) is the size of the area, so a valid ring could test as degenerate. Area is now computed relative to the first vertex.
 - 2026-12-02, F6: headless Chromium (SwiftShader, 1400x850) ran the pulsing 3D view at 6.5-35.5 fps depending on parallel load. The 30 fps target is for a laptop GPU, so the test only checks the render loop is alive (> 1 fps) and logs the number. Nine parallel workers also timed out F2 and F4 tests; workers are now capped (4 local, 2 CI).
 
+- 2026-12-02, F7: the sweep e2e test failed twice on Overpass: once with a real HTTP 502, then with timeouts. Node fetch to the public Overpass instance took 37-39 s at that time (queueing). The adapter now waits up to 60 s and retries once only on 5xx; the UI says "OpenStreetMap or EPA is busy right now".
+
 ## Hooks that fired and what they caught
 
 None yet.
@@ -54,6 +58,7 @@ None yet.
 - F4: `.kiro/specs/f04-epa-crosscheck/`.
 - F11: `.kiro/specs/f11-mcp-api/`.
 - F6: `.kiro/specs/f06-ghost-buildings/`.
+- F7: `.kiro/specs/f07-area-sweep/`.
 
 ## Powers, skills, MCP servers used
 

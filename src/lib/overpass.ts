@@ -1,0 +1,69 @@
+import { z } from "zod";
+import type { Bounds } from "@/core/geo";
+import type { Place, PlaceKind } from "@/core/sweep";
+import { fetchJson, UpstreamError } from "./http";
+
+const OVERPASS = "https://overpass-api.de/api/interpreter";
+
+const Element = z.object({
+  type: z.enum(["node", "way", "relation"]),
+  id: z.number(),
+  lat: z.number().optional(),
+  lon: z.number().optional(),
+  center: z.object({ lat: z.number(), lon: z.number() }).optional(),
+  tags: z.record(z.string(), z.string()).default({}),
+});
+const Response = z.object({ elements: z.array(Element) });
+
+function kindOf(tags: Record<string, string>): PlaceKind | null {
+  const a = tags.amenity;
+  if (a === "school" || a === "kindergarten" || a === "childcare") return a;
+  const l = tags.leisure;
+  if (l === "playground" || l === "park") return l;
+  return null;
+}
+
+/** Schools, kindergartens, daycares, playgrounds and parks in a box (OpenStreetMap, ODbL). */
+export async function sensitivePlaces(
+  [w, s, e, n]: Bounds,
+  limit: number,
+): Promise<Place[]> {
+  const bb = `${s},${w},${n},${e}`;
+  const query = `[out:json][timeout:25];(nwr["amenity"~"^(school|kindergarten|childcare)$"](${bb});nwr["leisure"~"^(playground|park)$"](${bb}););out center tags ${limit};`;
+  const load = () =>
+    fetchJson("overpass", OVERPASS, Response, {
+      // The public instance queues requests; 37-39 s answers were measured on 2026-12-02.
+      timeoutMs: 60_000,
+      init: {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ data: query }).toString(),
+      },
+    });
+  let d: z.infer<typeof Response>;
+  try {
+    d = await load();
+  } catch (e) {
+    // The public Overpass instance answers 502/504 when busy: wait, retry once.
+    // Timeouts are not retried (a sweep must not hang for minutes).
+    if (!(e instanceof UpstreamError) || e.status === undefined || e.status < 500)
+      throw e;
+    await new Promise((r) => setTimeout(r, 2000));
+    d = await load();
+  }
+  const out: Place[] = [];
+  for (const el of d.elements) {
+    const kind = kindOf(el.tags);
+    const lat = el.lat ?? el.center?.lat;
+    const lon = el.lon ?? el.center?.lon;
+    if (!kind || lat === undefined || lon === undefined) continue;
+    out.push({
+      id: `osm:${el.type}/${el.id}`,
+      kind,
+      name: el.tags.name ?? null,
+      lat,
+      lon,
+    });
+  }
+  return out;
+}
