@@ -6,6 +6,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- F11 public API and MCP: `GET /api/v1/score` (server-side Haunting Score with reasons and disclaimer), per-client token-bucket rate limits on every `/api/v1` route (429 with `Retry-After`), and the `ghostlot-mcp` stdio server (`sheets_for`, `history_at`, `haunting_score`) in `mcp/`, with a handshake test in CI. `sweep` follows with F7.
+
 - F4 EPA cross-check: UST Finder facilities and leaking tanks, RCRAInfo, ACRES and SEMS within 250 m, each with its official link; UST data labelled as a 2018-2021 snapshot; per-source "unavailable" labels; placeholder coordinates flagged and kept off the map and out of matching; private-residence names withheld; matches within 60 m boost the score; map pins. `GET /api/v1/epa`.
 
 - F5 Haunting Score: 0-100 with calm / uneasy / haunted / cursed, every factor listed, disclaimer in the card, next steps. Pure scoring in `src/core/score.ts` with fast-check properties (monotonic, bounded, distance, uncertain items, order-independent). No score is shown when there is no map reading.

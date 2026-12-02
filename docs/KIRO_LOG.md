@@ -35,6 +35,9 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 - 2026-12-02, F4: UST Finder places many Columbus records at one point (39.9611, -82.9988) whatever their address (4 of 8 facilities and 7 of 12 leaking-tank records near High & Broad). Pinned as-is they would put tanks on the Statehouse lawn. `flagSharedCoordinates` marks them as uncertain location; they are listed but not pinned or matched.
 - 2026-12-02, F4: a leaking-tank record was named "UNKNOWN (<surname> RESIDENCE)". `redactPrivate` withholds names and addresses of private residences.
 
+- 2026-12-02, F11: Node 22.22 does not strip TypeScript types by default, so the MCP server runs with `--experimental-strip-types`. The root `tsconfig` excluded `mcp/`, which has its own (`allowImportingTsExtensions`).
+- 2026-12-02, F11: smoke run of all three MCP tools through the SDK client against a production build: real geocoding and EPA data, `haunting_score` returned `result: null` with the reason, as there is no Bedrock. The rate limit returned 429 on the 11th `history` request with `Retry-After: 6`.
+
 ## Hooks that fired and what they caught
 
 None yet.
@@ -46,6 +49,7 @@ None yet.
 - F3: `.kiro/specs/f03-ai-medium/`.
 - F5: `.kiro/specs/f05-haunting-score/`.
 - F4: `.kiro/specs/f04-epa-crosscheck/`.
+- F11: `.kiro/specs/f11-mcp-api/`.
 
 ## Powers, skills, MCP servers used
 

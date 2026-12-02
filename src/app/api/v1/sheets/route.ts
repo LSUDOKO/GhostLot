@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { isValidAddress, normalizeAddress } from "@/core/address";
+import { LIMITS, rateLimited } from "@/lib/ratelimit";
 import { apiError, handleError, LatLonQuery } from "@/lib/api";
 import { geocode } from "@/lib/geocoder";
 import { sheetsAt } from "@/lib/sheets-service";
@@ -10,6 +11,8 @@ import { sheetsAt } from "@/lib/sheets-service";
  * nearest covered area when there is no coverage.
  */
 export async function GET(request: NextRequest) {
+  const limited = rateLimited(request, "sheets", LIMITS.default);
+  if (limited) return limited;
   const q = request.nextUrl.searchParams;
   try {
     const address = q.get("address");
