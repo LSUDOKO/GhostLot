@@ -17,6 +17,7 @@ import { EpaPanel, type EpaResponse } from "./EpaPanel";
 import { GhostCard } from "./GhostCard";
 import { SweepPanel, type SweepResponse } from "./SweepPanel";
 import { CaretakerPanel } from "./CaretakerPanel";
+import { XrPanel } from "./XrPanel";
 import { ghostBuildings } from "@/core/extrude";
 import { prefersReducedMotion } from "./MapView";
 
@@ -242,6 +243,17 @@ export function GhostLotApp() {
               uses: history.uses,
               epa: epa === "unavailable" ? null : epa.records,
               score: score && { score: score.score, level: score.level },
+            }}
+          />
+        )}
+        {data && shownYear !== null && (
+          <XrPanel
+            uses={yearUses}
+            year={shownYear}
+            lot={data.point}
+            onFallback3d={() => {
+              setGhosts3d(true);
+              setSelected(null);
             }}
           />
         )}
