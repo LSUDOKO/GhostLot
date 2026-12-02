@@ -6,6 +6,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- F4 EPA cross-check: UST Finder facilities and leaking tanks, RCRAInfo, ACRES and SEMS within 250 m, each with its official link; UST data labelled as a 2018-2021 snapshot; per-source "unavailable" labels; placeholder coordinates flagged and kept off the map and out of matching; private-residence names withheld; matches within 60 m boost the score; map pins. `GET /api/v1/epa`.
+
 - F5 Haunting Score: 0-100 with calm / uneasy / haunted / cursed, every factor listed, disclaimer in the card, next steps. Pure scoring in `src/core/score.ts` with fast-check properties (monotonic, bounded, distance, uncertain items, order-independent). No score is shown when there is no map reading.
 
 - F3 map reading: LoC IIIF crop around the lot for each covering sheet, Claude on Amazon Bedrock (Converse) with the Sanborn legend prompt and a zod schema (retry once), legend classifier for hazard categories, uncertain items (confidence < 0.6) flagged, evidence crop for every use, file cache per sheet/crop/prompt/model. `GET /api/v1/history`. Without Bedrock configured, shows the real crops and makes no claims.

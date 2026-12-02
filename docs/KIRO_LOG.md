@@ -32,6 +32,9 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 - 2026-12-02, F5: the first "every factor is listed" property only checked reasons it found, so it could never fail. Rewritten to require that the reasons are exactly the confident hazards within 400 m. It passed at 1000 runs.
 - 2026-12-02, F5: epa.ohio.gov returned 404 to every automated request, so it could not be verified. The score card links EPA's state agency directory (HTTP 200) instead.
 
+- 2026-12-02, F4: UST Finder places many Columbus records at one point (39.9611, -82.9988) whatever their address (4 of 8 facilities and 7 of 12 leaking-tank records near High & Broad). Pinned as-is they would put tanks on the Statehouse lawn. `flagSharedCoordinates` marks them as uncertain location; they are listed but not pinned or matched.
+- 2026-12-02, F4: a leaking-tank record was named "UNKNOWN (<surname> RESIDENCE)". `redactPrivate` withholds names and addresses of private residences.
+
 ## Hooks that fired and what they caught
 
 None yet.
@@ -42,6 +45,7 @@ None yet.
 - F2: `.kiro/specs/f02-time-slider/`.
 - F3: `.kiro/specs/f03-ai-medium/`.
 - F5: `.kiro/specs/f05-haunting-score/`.
+- F4: `.kiro/specs/f04-epa-crosscheck/`.
 
 ## Powers, skills, MCP servers used
 

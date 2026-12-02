@@ -27,8 +27,14 @@ type Props = {
   onMapReady?: (map: MlMap) => void;
   /** "loading" while visible overlay tiles are fetched, "loaded" once the map is idle. */
   onOverlayStatus?: (status: "loading" | "loaded") => void;
+  /** EPA record pins (exact locations only). The sidebar list is the accessible equivalent. */
+  pins?: Pin[];
   className?: string;
 };
+
+export type Pin = { id: string; lon: number; lat: number; label: string };
+
+const PINS = "epa-pins";
 
 export const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/dark";
 const DEFAULT_CENTER: LonLat = [-82.9988, 39.9612]; // Columbus, OH (launch city)
@@ -48,6 +54,7 @@ export function MapView({
   sepia = true,
   onMapReady,
   onOverlayStatus,
+  pins = [],
   className,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -61,6 +68,7 @@ export function MapView({
     sepia,
     onMapReady,
     onOverlayStatus,
+    pins,
   });
   useEffect(() => {
     latest.current = {
@@ -70,6 +78,7 @@ export function MapView({
       sepia,
       onMapReady,
       onOverlayStatus,
+      pins,
     };
   });
 
@@ -94,6 +103,19 @@ export function MapView({
       map.on("load", () => {
         readyRef.current = true;
         const l = latest.current;
+        // Pins first, so overlays are inserted below them.
+        map.addSource(PINS, { type: "geojson", data: pinsGeoJson(l.pins) });
+        map.addLayer({
+          id: PINS,
+          type: "circle",
+          source: PINS,
+          paint: {
+            "circle-radius": 7,
+            "circle-color": "#fb7185",
+            "circle-stroke-color": "#0a0a0a",
+            "circle-stroke-width": 2,
+          },
+        });
         syncOverlays(map, l.overlays, shownSet, l.overlayAttribution, l.sepia);
         if (l.overlays.some((o) => o.opacity > 0)) l.onOverlayStatus?.("loading");
         l.onMapReady?.(map);
@@ -125,6 +147,14 @@ export function MapView({
         latest.current.onOverlayStatus?.("loading");
     }
   }, [overlays, overlayAttribution, sepia]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    const src = map.getSource(PINS);
+    if (src && "setData" in src)
+      (src as { setData: (d: unknown) => void }).setData(pinsGeoJson(pins));
+  }, [pins]);
 
   return (
     <div
@@ -171,16 +201,19 @@ function syncOverlays(
         maxzoom: 21,
         attribution: attributionHtml(attribution),
       });
-      map.addLayer({
-        id: o.id,
-        type: "raster",
-        source: o.id,
-        paint: {
-          "raster-opacity": 0,
-          "raster-opacity-transition": { duration: fade, delay: 0 },
-          "raster-fade-duration": fade,
+      map.addLayer(
+        {
+          id: o.id,
+          type: "raster",
+          source: o.id,
+          paint: {
+            "raster-opacity": 0,
+            "raster-opacity-transition": { duration: fade, delay: 0 },
+            "raster-fade-duration": fade,
+          },
         },
-      });
+        map.getLayer(PINS) ? PINS : undefined,
+      );
       shown.add(o.id);
     }
     map.setPaintProperty(o.id, "raster-opacity", o.opacity);
@@ -188,4 +221,16 @@ function syncOverlays(
     map.setPaintProperty(o.id, "raster-hue-rotate", sepia ? -8 : 0);
     map.setPaintProperty(o.id, "raster-contrast", sepia ? 0.05 : 0);
   }
+}
+
+function pinsGeoJson(pins: Pin[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: pins.map((p) => ({
+      type: "Feature" as const,
+      id: p.id,
+      properties: { label: p.label },
+      geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] },
+    })),
+  };
 }

@@ -5,12 +5,14 @@ import type { Map as MlMap } from "maplibre-gl";
 import { DISCLAIMER } from "@/core/disclaimer";
 import type { LonLat } from "@/core/geo";
 import { AddressSearch } from "./AddressSearch";
-import { MapView, type Overlay } from "./MapView";
+import { MapView, type Overlay, type Pin } from "./MapView";
 import { OverlayControls, type CompareMode } from "./OverlayControls";
 import { SwipeCompare } from "./SwipeCompare";
 import { HistoryPanel, type HistoryResponse } from "./HistoryPanel";
 import { ScoreCard } from "./ScoreCard";
 import { groupHazards, hauntingScore } from "@/core/score";
+import { matchHazardsToEpa } from "@/core/epa";
+import { EpaPanel, type EpaResponse } from "./EpaPanel";
 
 export type SheetSummary = {
   id: string;
@@ -64,6 +66,7 @@ export function GhostLotApp() {
   const [map, setMap] = useState<MlMap | null>(null);
   const [tiles, setTiles] = useState<"loading" | "loaded">("loaded");
   const [history, setHistory] = useState<HistoryResponse | null>(null);
+  const [epa, setEpa] = useState<EpaResponse | "unavailable" | null>(null);
 
   const run = useCallback(async (query: string) => {
     setLookup({ state: "loading" });
@@ -73,6 +76,7 @@ export function GhostLotApp() {
       setCenter(data.point);
       setYear(data.editions.at(-1) ?? null);
       setHistory(null);
+      setEpa(null);
     } catch (e) {
       setLookup({
         state: "error",
@@ -94,6 +98,26 @@ export function GhostLotApp() {
       })),
     [data, shownYear, opacity, mode],
   );
+  const epaRecords = useMemo(
+    () => (epa && epa !== "unavailable" ? epa.records : []),
+    [epa],
+  );
+  const pins: Pin[] = useMemo(
+    () =>
+      epaRecords
+        .filter((r) => !r.locationApproximate)
+        .map((r) => ({ id: r.id, lon: r.lon, lat: r.lat, label: r.name })),
+    [epaRecords],
+  );
+  const score = history?.aiConfigured
+    ? hauntingScore(matchHazardsToEpa(groupHazards(history.uses), epaRecords))
+    : null;
+  const epaNote =
+    epa === "unavailable"
+      ? "EPA records: unavailable. The score uses the map readings only."
+      : epa && epa.sources.some((s) => s.status === "unavailable")
+        ? "Some EPA sources are unavailable; matches from them are not counted."
+        : null;
   const shownSheets = (data?.overlaySheets ?? []).filter((s) => s.year === shownYear);
 
   return (
@@ -130,10 +154,9 @@ export function GhostLotApp() {
         )}
         {data && data.sheets.length > 0 && (
           <ScoreCard
-            result={
-              history?.aiConfigured ? hauntingScore(groupHazards(history.uses)) : null
-            }
+            result={score}
             state={stateOf(data.matchedAddress)}
+            epaNote={epaNote}
           />
         )}
         {data && data.sheets.length > 0 && (
@@ -142,6 +165,9 @@ export function GhostLotApp() {
             point={data.point}
             onHistory={setHistory}
           />
+        )}
+        {data && data.sheets.length > 0 && (
+          <EpaPanel key={data.point.join(",")} point={data.point} onEpa={setEpa} />
         )}
 
         <p
@@ -164,6 +190,7 @@ export function GhostLotApp() {
           sepia={sepia}
           onMapReady={setMap}
           onOverlayStatus={setTiles}
+          pins={pins}
         />
         {shownYear !== null && (
           <div
