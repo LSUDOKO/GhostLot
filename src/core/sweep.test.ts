@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import {
   bboxAreaKm2,
+  csvCell,
   inBox,
   placesIn,
   rankPlaces,
@@ -108,6 +109,21 @@ describe("rankPlaces", () => {
         },
       ),
     );
+  });
+});
+
+describe("csvCell", () => {
+  it("property: text never starts a cell with a formula character; numbers stay numbers", () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 20 }), (s) => {
+        const c = csvCell(s);
+        const inner = c.startsWith('"') ? c.slice(1) : c;
+        expect(/^[=+\-@\t\r]/.test(inner)).toBe(false);
+        expect(/[\n\r]/.test(c) && !c.startsWith('"')).toBe(false);
+      }),
+    );
+    expect(csvCell(-3)).toBe("-3");
+    expect(csvCell('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
   });
 });
 

@@ -27,7 +27,7 @@ type State =
   | { s: "error"; message: string }
   | { s: "done"; data: SweepResponse };
 
-const MAX_KM2 = 4;
+const MAX_KM2 = 2;
 
 /** F7: sweep the area in view for sensitive places on old polluting uses. */
 export function SweepPanel({
@@ -135,7 +135,10 @@ function SweepResults({ data, onCsv }: { data: SweepResponse; onCsv: () => void 
         </p>
       )}
       {!data.epaAvailable && (
-        <p className="text-sm text-amber-200">EPA records: unavailable.</p>
+        <p className="text-sm text-amber-200">
+          EPA records: unavailable or incomplete for part of this area; EPA matches may be
+          missing.
+        </p>
       )}
       <ol aria-label="Sweep results" className="flex flex-col gap-2">
         {data.rows.map((r) => (
@@ -153,8 +156,8 @@ function SweepResults({ data, onCsv }: { data: SweepResponse; onCsv: () => void 
             </span>
             {r.reasons.length > 0 && (
               <ul className="mt-1 list-disc pl-5 text-zinc-300">
-                {r.reasons.map((x) => (
-                  <li key={x}>{x}</li>
+                {r.reasons.map((x, i) => (
+                  <li key={i}>{x}</li>
                 ))}
               </ul>
             )}

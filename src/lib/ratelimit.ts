@@ -10,10 +10,21 @@ export const LIMITS = {
 const buckets = new Map<string, Bucket>();
 const MAX_KEYS = 10_000;
 
-function clientKey(request: Request): string {
-  // Behind a proxy (Amplify, Vercel) the first x-forwarded-for entry is the client.
-  const fwd = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return fwd || request.headers.get("x-real-ip") || "local";
+/**
+ * Client address. The left of x-forwarded-for is client-supplied and can be
+ * spoofed, so we take the entry added by our own proxies: the one
+ * GHOSTLOT_TRUSTED_PROXY_HOPS (default 1) from the right. 0 = no proxy.
+ */
+export function clientKey(
+  request: Request,
+  hops = Number(process.env.GHOSTLOT_TRUSTED_PROXY_HOPS ?? 1),
+): string {
+  if (!(hops > 0)) return "direct";
+  const chain = (request.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return chain.length >= hops ? chain[chain.length - hops] : "direct";
 }
 
 /**
@@ -27,7 +38,9 @@ export function rateLimited(
 ): Response | null {
   const key = `${route}|${clientKey(request)}`;
   const r = take(buckets.get(key) ?? null, Date.now(), limit.capacity, limit.perSec);
-  if (buckets.size >= MAX_KEYS && !buckets.has(key)) buckets.clear();
+  // Re-insert so the Map's order is least-recently-used first; evict the oldest only.
+  buckets.delete(key);
+  if (buckets.size >= MAX_KEYS) buckets.delete(buckets.keys().next().value!);
   buckets.set(key, r.bucket);
   if (r.allowed) return null;
   const res = apiError(429, "rate_limited", "Too many requests. Try again shortly.");

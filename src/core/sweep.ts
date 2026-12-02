@@ -111,10 +111,16 @@ export function osmUrl(id: string): string {
     : "https://www.openstreetmap.org/";
 }
 
-const q = (v: string | number | null) => {
-  const s = v === null ? "" : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
+/**
+ * One CSV cell. Text starting with = + - @ tab or CR is prefixed with ' so a
+ * spreadsheet never runs it as a formula (OSM names are user-editable).
+ */
+export function csvCell(v: string | number | null): string {
+  let s = v === null ? "" : String(v);
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+const q = csvCell;
 
 /** CSV export with sources and the disclaimer as the last line. */
 export function toCsv(rows: SweepRow[], disclaimer: string): string {

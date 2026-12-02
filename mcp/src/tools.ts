@@ -31,7 +31,8 @@ export async function api(
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
   const res = await fetch(url, {
     headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-    signal: AbortSignal.timeout(120_000),
+    // A sweep reads many sheets one at a time; allow up to 5 minutes.
+    signal: AbortSignal.timeout(300_000),
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
@@ -96,7 +97,7 @@ export const TOOLS: ToolDef[] = [
     name: "sweep",
     title: "Sensitive places on old polluting uses",
     description:
-      "Find schools, kindergartens, daycares, playgrounds and parks (OpenStreetMap) in a box of up to 4 km² and rank them by Haunting Score, with reasons and sources. Places without a map reading are listed unscored.",
+      "Find schools, kindergartens, daycares, playgrounds and parks (OpenStreetMap) in a box of up to 2 km² and rank them by Haunting Score, with reasons and sources. Places without a map reading are listed unscored.",
     inputSchema: {
       bbox: z
         .tuple([lon, lat, lon, lat])

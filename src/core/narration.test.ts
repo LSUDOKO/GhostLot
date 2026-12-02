@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { narrationScript, type NarrationInput } from "./narration";
+import { DISCLAIMER } from "./disclaimer";
 import { HAZARD_CATEGORIES, HAZARD_LABELS } from "./hazard";
 import { EPA_PROGRAMS } from "./epa";
 
@@ -10,6 +11,9 @@ const input = (): fc.Arbitrary<NarrationInput> =>
       .uniqueArray(fc.integer({ min: 1867, max: 1930 }), { maxLength: 4 })
       .map((y) => y.sort((a, b) => a - b)),
     aiConfigured: fc.boolean(),
+    sheetsRead: fc.nat({ max: 3 }),
+    sheetsFailed: fc.nat({ max: 3 }),
+    epaPartial: fc.boolean(),
     uses: fc.array(
       fc.record({
         label: fc.string({ minLength: 1, maxLength: 16 }),
@@ -83,6 +87,34 @@ describe("narrationScript", () => {
     );
   });
 
+  it("property: hazard lines explain as possibility; the last line is the disclaimer", () => {
+    fc.assert(
+      fc.property(input(), (inp) => {
+        const lines = narrationScript(inp);
+        for (const l of lines)
+          if (l.refs.some((r) => r.kind === "use")) {
+            const why = l.text.split(". ").slice(1).join(". ");
+            if (why) expect(why).toMatch(/\b(can|may|could|used|handled)\b/);
+          }
+        expect(lines.at(-1)!.text.endsWith(DISCLAIMER)).toBe(true);
+      }),
+    );
+  });
+
+  it("property: no false all-clear when evidence is missing", () => {
+    fc.assert(
+      fc.property(input(), (inp) => {
+        const text = narrationScript(inp)
+          .map((l) => l.text)
+          .join(" ");
+        if (inp.aiConfigured && inp.sheetsRead === 0)
+          expect(text).not.toMatch(/show no listed/);
+        if (inp.epa === null || inp.epaPartial)
+          expect(text).not.toMatch(/EPA lists no records/);
+      }),
+    );
+  });
+
   it("property: never states contamination as fact", () => {
     fc.assert(
       fc.property(input(), (inp) => {
@@ -99,6 +131,9 @@ describe("narrationScript", () => {
     const lines = narrationScript({
       editions: [1891, 1921],
       aiConfigured: false,
+      sheetsRead: 0,
+      sheetsFailed: 0,
+      epaPartial: false,
       uses: [],
       epa: [],
       score: null,

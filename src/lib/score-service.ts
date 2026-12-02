@@ -1,6 +1,7 @@
 import { DISCLAIMER } from "@/core/disclaimer";
 import { matchHazardsToEpa } from "@/core/epa";
 import type { LonLat } from "@/core/geo";
+import { readingOutcome } from "@/core/readiness";
 import { groupHazards, hauntingScore, type HauntingScore } from "@/core/score";
 import { epaAt, UST_SNAPSHOT_NOTE } from "./epa";
 import { historyAt } from "./history-service";
@@ -21,29 +22,28 @@ export async function scoreAt(point: LonLat): Promise<ScoreAt> {
     historyAt(point),
     epaAt(point, 250).catch(() => null),
   ]);
-  const epaAvailable = !!epa && epa.sources.some((s) => s.status === "ok");
+  const epaAvailable = !!epa && epa.sources.some((s) => s.status !== "unavailable");
   const notes = [
     "Old maps show past use, not proof of contamination.",
     UST_SNAPSHOT_NOTE,
   ];
-  if (!history.aiConfigured)
+  const outcome = readingOutcome(
+    history.aiConfigured,
+    history.sheets.map((s) => s.status),
+  );
+  if (!outcome.canScore)
     return {
       point,
       result: null,
-      why: "Map reading (Claude on Amazon Bedrock) is not configured on this server.",
+      why: outcome.why,
       epaAvailable,
       disclaimer: DISCLAIMER,
       notes,
     };
-  if (history.sheets.length === 0)
-    return {
-      point,
-      result: null,
-      why: "No pre-1931 Sanborn sheet image covers this point.",
-      epaAvailable,
-      disclaimer: DISCLAIMER,
-      notes,
-    };
+  if (outcome.partial)
+    notes.unshift(
+      `${outcome.failedSheets} of ${outcome.readSheets + outcome.failedSheets} map sheets could not be read; the score uses the others.`,
+    );
   const hazards = matchHazardsToEpa(groupHazards(history.uses), epa?.records ?? []);
   return {
     point,

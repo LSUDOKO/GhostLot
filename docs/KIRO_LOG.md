@@ -49,6 +49,8 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 
 - 2026-12-02, F10 (bug from F4): axe `landmark-unique` failed with about ten copies of the "What the old maps show" panel. Cause: HistoryPanel, EpaPanel and (new) CaretakerPanel are siblings with the same `key` (the point), so React duplicated them; each copy fetched `/api/v1/history` and hit the rate limit. Fix: one key prefix per panel.
 
+- 2026-12-02, review (semantic_reviewer standing in for `pr-reviewer`): blocker B1, a failed map reading (Bedrock or LoC outage, schema failure twice) gave `hauntingScore([])` = 0 "Calm", a false all-clear in the UI, API, MCP and sweep. Fixed with `readingOutcome` (only read/cached sheets allow a score) and its properties. Ten should-fix findings fixed in the same branch: spoofable rate-limit key, sweep cost, EPA corner gaps and truncation, incomplete redaction, Caretaker wording and false negatives, stale search race, CSV formula injection, duplicate model calls.
+
 ## Hooks that fired and what they caught
 
 None yet.

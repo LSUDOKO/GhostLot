@@ -1,7 +1,11 @@
 import type { z } from "zod";
 
 export const APP_VERSION = "0.1.0";
-export const USER_AGENT = `GhostLot/${APP_VERSION} (+https://github.com/LSUDOKO/GhostLot)`;
+/** Contact shown to upstreams (GHOSTLOT_CONTACT); control characters are stripped. */
+const CONTACT = (
+  process.env.GHOSTLOT_CONTACT || "https://github.com/LSUDOKO/GhostLot"
+).replace(/[^\x20-\x7e]/g, "");
+export const USER_AGENT = `GhostLot/${APP_VERSION} (+${CONTACT})`;
 
 export class UpstreamError extends Error {
   constructor(

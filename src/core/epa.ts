@@ -67,16 +67,29 @@ export function flagSharedCoordinates<T extends EpaRecord>(records: T[]): T[] {
   }));
 }
 
-const PRIVATE =
-  /\bresidence\b|\bresidential\b|\bres\.|\bprivate\b|\bhomeowner\b|\bhome\b/i;
+/** Words that mark a private home, in the name or the address. */
+const PRIVATE = /\bresidences?\b|\bresidential\b|\bres\.|\bprivate\b|\bhome ?owners?\b/i;
 
-/** No personal data about residents: withhold name and address of private homes. */
+/** Words that mark an organisation (a record named "SMITH, JOHN" is not one). */
+const ORG =
+  /\b(inc|co|corp|corporation|company|llc|ltd|lp|llp|city|county|state|village|township|dept|department|school|church|bank|station|service|oil|gas|petroleum|motors?|auto|garage|cleaners?|laundry|hospital|university|college|district|authority|assn|association|trust|partners|group|center|centre|store|market|mart|shell|sunoco|marathon|speedway|amoco|texaco|mobil|exxon|sohio|bp|union|railroad|railway|works|mfg|manufacturing|plant|hotel|apartments?|bldg|building|realty|properties|holdings|enterprises|industries|supply|sales|bros|brothers|sons|depot|nursing|home depot|unknown)\b/i;
+
+/** "SMITH, JOHN" or "SMITH, JOHN A." style: a person's name, not a business. */
+const PERSON = /^[A-Z][A-Za-z'-]+,\s*[A-Z][A-Za-z'-]+(\s+[A-Z]\.?)?$/;
+
+export const WITHHELD = {
+  name: "Private person or residence (withheld)",
+  address: "Address withheld",
+};
+
+/** No personal data about residents: withhold name and address of private homes and people. */
 export function redactPrivate(r: { name: string; address: string }): {
   name: string;
   address: string;
 } {
-  if (PRIVATE.test(r.name))
-    return { name: "Private residence (name withheld)", address: "Address withheld" };
+  const name = r.name.trim();
+  if (PRIVATE.test(name) || PRIVATE.test(r.address)) return { ...WITHHELD };
+  if (PERSON.test(name) && !ORG.test(name)) return { ...WITHHELD };
   return { name: r.name, address: r.address };
 }
 

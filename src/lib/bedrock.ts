@@ -47,10 +47,22 @@ export function isBedrockConfigured(): boolean {
 
 let client: BedrockRuntimeClient | null = null;
 
+/** Global cap on model calls per UTC day (per server instance). MODEL_DAILY_BUDGET, default 300. */
+const usage = { day: "", calls: 0 };
+function spendBudget() {
+  const day = new Date().toISOString().slice(0, 10);
+  if (usage.day !== day) Object.assign(usage, { day, calls: 0 });
+  const max = Number(process.env.MODEL_DAILY_BUDGET ?? 300);
+  if (usage.calls >= max)
+    throw new UpstreamError("bedrock", "daily model budget reached");
+  usage.calls++;
+}
+
 /** Send one JPEG and a prompt to the configured Claude model; return its text reply. */
 export async function readImage(jpeg: Uint8Array, prompt: string): Promise<string> {
   const cfg = bedrockEnv();
   if (!cfg) throw new NotConfiguredError("Amazon Bedrock");
+  spendBudget();
   client ??= new BedrockRuntimeClient({
     region: cfg.region,
     credentials: {
