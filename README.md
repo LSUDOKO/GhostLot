@@ -17,7 +17,11 @@ Phase I Environmental Site Assessments (ASTM E1527-21) use fire-insurance maps t
 
 ## Status
 
-Foundation only. Features are built one per PR, F1 to F12, in the order in [docs/PLAN.md](docs/PLAN.md). The spec for each is in [docs/FEATURES.md](docs/FEATURES.md).
+Built: F1 address search, F2 old-map overlay and time slider, F3 map reading, F4 EPA cross-check, F5 Haunting Score, F6 3D ghost buildings, F7 area sweep, F10 spoken guide, F11 API and MCP server. Specs: [`.kiro/specs/`](.kiro/specs).
+
+Waiting on access: F3 needs Amazon Bedrock credentials (an IAM user limited to `bedrock:InvokeModel`) to read maps; without them GhostLot shows the real map crops and makes no claims or scores. F10 uses the browser's voice until Amazon Polly is configured.
+
+Not built yet: F8 phone AR, F9 VR, F12 Kiro Crew bots. Order and plan: [docs/PLAN.md](docs/PLAN.md); full spec: [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Architecture
 

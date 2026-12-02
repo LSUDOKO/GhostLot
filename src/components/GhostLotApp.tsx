@@ -15,6 +15,7 @@ import { matchHazardsToEpa } from "@/core/epa";
 import { EpaPanel, type EpaResponse } from "./EpaPanel";
 import { GhostCard } from "./GhostCard";
 import { SweepPanel, type SweepResponse } from "./SweepPanel";
+import { CaretakerPanel } from "./CaretakerPanel";
 import { ghostBuildings } from "@/core/extrude";
 import { prefersReducedMotion } from "./MapView";
 
@@ -208,15 +209,31 @@ export function GhostLotApp() {
             epaNote={epaNote}
           />
         )}
+        {data && data.sheets.length > 0 && history && epa !== null && (
+          <CaretakerPanel
+            key={`caretaker-${data.point.join(",")}`}
+            input={{
+              editions: data.editions,
+              aiConfigured: history.aiConfigured,
+              uses: history.uses,
+              epa: epa === "unavailable" ? null : epa.records,
+              score: score && { score: score.score, level: score.level },
+            }}
+          />
+        )}
         {data && data.sheets.length > 0 && (
           <HistoryPanel
-            key={data.point.join(",")}
+            key={`history-${data.point.join(",")}`}
             point={data.point}
             onHistory={setHistory}
           />
         )}
         {data && data.sheets.length > 0 && (
-          <EpaPanel key={data.point.join(",")} point={data.point} onEpa={setEpa} />
+          <EpaPanel
+            key={`epa-${data.point.join(",")}`}
+            point={data.point}
+            onEpa={setEpa}
+          />
         )}
 
         <SweepPanel map={map} onResult={setSweepResult} />

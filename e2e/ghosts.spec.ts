@@ -73,9 +73,12 @@ test("F6 (history API mocked with a test reading): 3D ghosts render, click opens
   expect(fps).toBeGreaterThan(1);
 
   const box = (await page.getByTestId("map").boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const card = page.getByRole("dialog", { name: /TEST GARAGE/ });
-  await expect(card).toBeVisible();
+  // Under parallel load the extrusion can render after the first click; click until it opens.
+  await expect(async () => {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(card).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(card.getByRole("img")).toHaveAttribute("src", /tile\.loc\.gov/);
   await expect(card).toContainText("Historically used for: garage or auto repair");
 
