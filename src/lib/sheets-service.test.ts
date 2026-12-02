@@ -18,6 +18,18 @@ describe("sheet index (real Columbus data)", () => {
     expect(r.nearest).toBeNull();
   });
 
+  it("overlays every covering sheet plus neighbours within 300 m, pre-1931 only", () => {
+    const r = sheetsAt([-83.000704785988, 39.96216079065]);
+    const ids = new Set(r.overlaySheets.map((s) => s.id));
+    for (const s of r.sheets) expect(ids.has(s.id)).toBe(true);
+    expect(r.overlaySheets.length).toBeGreaterThanOrEqual(r.sheets.length);
+    expect(r.overlaySheets.every((s) => s.year <= 1930)).toBe(true);
+    for (const s of r.overlaySheets) {
+      if (s.alignmentErrorMeters !== null)
+        expect(s.alignmentErrorMeters).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it("returns no coverage and a nearest area for a point in Cleveland", () => {
     const r = sheetsAt([-81.6944, 41.4993]);
     expect(r.sheets).toEqual([]);

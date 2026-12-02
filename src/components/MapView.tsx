@@ -4,11 +4,16 @@ import { useEffect, useRef } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { LonLat } from "@/core/geo";
+import { loadMapLibre } from "./maplibre";
+import { maskedTileUrl, registerMaskedSheet } from "./masked-tiles";
 
 export type Overlay = {
   id: string;
   tileUrl: string;
   bounds: [number, number, number, number];
+  /** OIM trim polygon; tiles are clipped to it (see masked-tiles.ts). */
+  mask: LonLat[] | null;
+  /** 0..1. Hidden editions stay as layers at 0 so changes crossfade. */
   opacity: number;
 };
 
@@ -17,54 +22,81 @@ type Props = {
   overlays?: Overlay[];
   /** Index attribution shown when overlays are visible. */
   overlayAttribution?: string;
+  /** Mild sepia tint on the old map. Off keeps the legend colours exact. */
+  sepia?: boolean;
   onMapReady?: (map: MlMap) => void;
+  /** "loading" while visible overlay tiles are fetched, "loaded" once the map is idle. */
+  onOverlayStatus?: (status: "loading" | "loaded") => void;
   className?: string;
 };
 
-const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/dark";
+export const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/dark";
 const DEFAULT_CENTER: LonLat = [-82.9988, 39.9612]; // Columbus, OH (launch city)
+
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 /** MapLibre map: OpenFreeMap basemap plus georeferenced Sanborn raster overlays. */
 export function MapView({
   center,
   overlays = [],
   overlayAttribution,
+  sepia = true,
   onMapReady,
+  onOverlayStatus,
   className,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const readyRef = useRef(false);
   const shown = useRef(new Set<string>());
-  const pending = useRef<{ center: LonLat | null; overlays: Overlay[] }>({
+  const latest = useRef({
     center,
     overlays,
+    overlayAttribution,
+    sepia,
+    onMapReady,
+    onOverlayStatus,
+  });
+  useEffect(() => {
+    latest.current = {
+      center,
+      overlays,
+      overlayAttribution,
+      sepia,
+      onMapReady,
+      onOverlayStatus,
+    };
   });
 
   useEffect(() => {
-    pending.current = { center, overlays };
-  }, [center, overlays]);
-
-  useEffect(() => {
-    const shownSet = shown.current;
     let cancelled = false;
+    const shownSet = shown.current;
     (async () => {
-      const ml = await import("maplibre-gl");
+      const ml = await loadMapLibre();
       if (cancelled || !container.current) return;
+      const start = latest.current;
       const map = new ml.Map({
         container: container.current,
         style: BASEMAP_STYLE,
-        center: pending.current.center ?? DEFAULT_CENTER,
-        zoom: pending.current.center ? 17 : 13,
+        center: start.center ?? DEFAULT_CENTER,
+        zoom: start.center ? 17 : 13,
         attributionControl: false,
       });
       map.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right");
       map.addControl(new ml.AttributionControl({ compact: false }), "bottom-right");
       mapRef.current = map;
+      map.on("idle", () => latest.current.onOverlayStatus?.("loaded"));
       map.on("load", () => {
         readyRef.current = true;
-        syncOverlays(map, pending.current.overlays, shownSet, overlayAttribution);
-        onMapReady?.(map);
+        const l = latest.current;
+        syncOverlays(map, l.overlays, shownSet, l.overlayAttribution, l.sepia);
+        if (l.overlays.some((o) => o.opacity > 0)) l.onOverlayStatus?.("loading");
+        l.onMapReady?.(map);
       });
     })();
     return () => {
@@ -74,14 +106,11 @@ export function MapView({
       readyRef.current = false;
       shownSet.clear();
     };
-    // The map is created once; props are synced by the effects below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (center && mapRef.current) {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce) {
+      if (prefersReducedMotion()) {
         mapRef.current.jumpTo({ center, zoom: 17.5 });
       } else {
         mapRef.current.flyTo({ center, zoom: 17.5, speed: 1.6, essential: true });
@@ -91,9 +120,11 @@ export function MapView({
 
   useEffect(() => {
     if (mapRef.current && readyRef.current) {
-      syncOverlays(mapRef.current, overlays, shown.current, overlayAttribution);
+      syncOverlays(mapRef.current, overlays, shown.current, overlayAttribution, sepia);
+      if (overlays.some((o) => o.opacity > 0))
+        latest.current.onOverlayStatus?.("loading");
     }
-  }, [overlays, overlayAttribution]);
+  }, [overlays, overlayAttribution, sepia]);
 
   return (
     <div
@@ -106,11 +137,18 @@ export function MapView({
   );
 }
 
+function attributionHtml(attribution?: string) {
+  return attribution === "OldInsuranceMaps; LOC"
+    ? '<a href="https://oldinsurancemaps.net">OldInsuranceMaps</a>; <a href="https://loc.gov/collections/sanborn-maps">LOC</a>'
+    : attribution;
+}
+
 function syncOverlays(
   map: MlMap,
   overlays: Overlay[],
   shown: Set<string>,
-  attribution?: string,
+  attribution: string | undefined,
+  sepia: boolean,
 ) {
   const wanted = new Set(overlays.map((o) => o.id));
   for (const id of shown) {
@@ -120,19 +158,18 @@ function syncOverlays(
       shown.delete(id);
     }
   }
+  const fade = prefersReducedMotion() ? 0 : 400;
   for (const o of overlays) {
     if (!shown.has(o.id)) {
+      registerMaskedSheet(o.id, o.tileUrl, o.mask);
       map.addSource(o.id, {
         type: "raster",
-        tiles: [o.tileUrl],
+        tiles: [maskedTileUrl(o.id)],
         tileSize: 512,
         bounds: o.bounds,
         minzoom: 10,
         maxzoom: 21,
-        attribution:
-          attribution === "OldInsuranceMaps; LOC"
-            ? '<a href="https://oldinsurancemaps.net">OldInsuranceMaps</a>; <a href="https://loc.gov/collections/sanborn-maps">LOC</a>'
-            : attribution,
+        attribution: attributionHtml(attribution),
       });
       map.addLayer({
         id: o.id,
@@ -140,16 +177,15 @@ function syncOverlays(
         source: o.id,
         paint: {
           "raster-opacity": 0,
-          "raster-opacity-transition": {
-            duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-              ? 0
-              : 400,
-            delay: 0,
-          },
+          "raster-opacity-transition": { duration: fade, delay: 0 },
+          "raster-fade-duration": fade,
         },
       });
       shown.add(o.id);
     }
     map.setPaintProperty(o.id, "raster-opacity", o.opacity);
+    map.setPaintProperty(o.id, "raster-saturation", sepia ? -0.35 : 0);
+    map.setPaintProperty(o.id, "raster-hue-rotate", sepia ? -8 : 0);
+    map.setPaintProperty(o.id, "raster-contrast", sepia ? 0.05 : 0);
   }
 }

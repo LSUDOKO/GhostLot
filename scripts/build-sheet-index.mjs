@@ -66,6 +66,17 @@ for (const volume of volumes) {
       .filter((ls) => ls.id !== "main-content")
       .flatMap((ls) => ls.layers.map((l) => l.id)),
   );
+  // OIM trims each sheet's margins with a per-layer mask polygon (lon/lat).
+  // We clip tiles to it so neighbouring sheets do not cover each other.
+  const masks = new Map();
+  for (const ls of props.LAYERSETS ?? []) {
+    if (ls.id !== "main-content") continue;
+    for (const l of ls.layers) {
+      if (!l.mask) continue;
+      const geom = typeof l.mask === "string" ? JSON.parse(l.mask) : l.mask;
+      if (geom?.type === "Polygon") masks.set(l.id, geom.coordinates[0]);
+    }
+  }
   let count = 0;
   for (const layer of map.item_lookup.georeferenced ?? []) {
     if (excluded.has(layer.id)) continue;
@@ -95,6 +106,7 @@ for (const volume of volumes) {
       regionOffset: [ox, oy],
       regionSize: region.image_size,
       controlPoints: gcps,
+      mask: masks.get(layer.id) ?? null,
       sourceUrl: `https://oldinsurancemaps.net/layer/${layer.id}`,
       locItemUrl: map.source_item_url,
     });

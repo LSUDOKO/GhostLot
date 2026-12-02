@@ -24,3 +24,29 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* F2: short fog wash when the edition changes. Skipped under reduced motion. */
+@keyframes ghost-fog {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.ghost-fog {
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 30% 40%, rgba(226, 232, 240, 0.55), transparent 60%),
+    radial-gradient(ellipse at 70% 60%, rgba(253, 230, 138, 0.35), transparent 55%);
+  animation: ghost-fog 900ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost-fog {
+    animation: none;
+    display: none;
+  }
+}

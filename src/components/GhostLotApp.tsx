@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import type { Map as MlMap } from "maplibre-gl";
 import { DISCLAIMER } from "@/core/disclaimer";
 import type { LonLat } from "@/core/geo";
 import { AddressSearch } from "./AddressSearch";
 import { MapView, type Overlay } from "./MapView";
+import { OverlayControls, type CompareMode } from "./OverlayControls";
+import { SwipeCompare } from "./SwipeCompare";
 
 export type SheetSummary = {
   id: string;
@@ -16,6 +19,8 @@ export type SheetSummary = {
   tileUrl: string;
   sourceUrl: string;
   locItemUrl: string;
+  alignmentErrorMeters: number | null;
+  mask: [number, number][] | null;
 };
 
 export type SheetsResponse = {
@@ -23,6 +28,7 @@ export type SheetsResponse = {
   point: LonLat;
   editions: number[];
   sheets: SheetSummary[];
+  overlaySheets: SheetSummary[];
   nearest: { center: LonLat; distanceMeters: number } | null;
   attribution: string;
 };
@@ -47,6 +53,13 @@ async function fetchSheets(query: string): Promise<SheetsResponse> {
 export function GhostLotApp() {
   const [lookup, setLookup] = useState<Lookup>({ state: "idle" });
   const [center, setCenter] = useState<LonLat | null>(null);
+  const [year, setYear] = useState<number | null>(null);
+  const [opacity, setOpacity] = useState(0.85);
+  const [mode, setMode] = useState<CompareMode>("overlay");
+  const [swipe, setSwipe] = useState(50);
+  const [sepia, setSepia] = useState(true);
+  const [map, setMap] = useState<MlMap | null>(null);
+  const [tiles, setTiles] = useState<"loading" | "loaded">("loaded");
 
   const run = useCallback(async (query: string) => {
     setLookup({ state: "loading" });
@@ -54,6 +67,7 @@ export function GhostLotApp() {
       const data = await fetchSheets(query);
       setLookup({ state: "done", data });
       setCenter(data.point);
+      setYear(data.editions.at(-1) ?? null);
     } catch (e) {
       setLookup({
         state: "error",
@@ -63,7 +77,19 @@ export function GhostLotApp() {
   }, []);
 
   const data = lookup.state === "done" ? lookup.data : null;
-  const overlays: Overlay[] = useMemo(() => [], []);
+  const shownYear = data && year !== null && data.editions.includes(year) ? year : null;
+  const overlays: Overlay[] = useMemo(
+    () =>
+      (data?.overlaySheets ?? []).map((s) => ({
+        id: s.id,
+        tileUrl: s.tileUrl,
+        bounds: s.bounds,
+        mask: s.mask,
+        opacity: s.year === shownYear ? (mode === "swipe" ? 1 : opacity) : 0,
+      })),
+    [data, shownYear, opacity, mode],
+  );
+  const shownSheets = (data?.overlaySheets ?? []).filter((s) => s.year === shownYear);
 
   return (
     <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row">
@@ -81,6 +107,21 @@ export function GhostLotApp() {
 
         {data && (
           <Coverage data={data} onGoNearest={(p) => run(`lat=${p[1]}&lon=${p[0]}`)} />
+        )}
+        {data && shownYear !== null && (
+          <OverlayControls
+            years={data.editions}
+            year={shownYear}
+            onYear={setYear}
+            opacity={opacity}
+            onOpacity={setOpacity}
+            mode={mode}
+            onMode={setMode}
+            sepia={sepia}
+            onSepia={setSepia}
+            shownSheets={shownSheets}
+            tilesLoading={tiles === "loading"}
+          />
         )}
 
         <p
@@ -100,7 +141,25 @@ export function GhostLotApp() {
           center={center}
           overlays={overlays}
           overlayAttribution={data?.attribution}
+          sepia={sepia}
+          onMapReady={setMap}
+          onOverlayStatus={setTiles}
         />
+        {shownYear !== null && (
+          <div
+            key={shownYear}
+            aria-hidden="true"
+            className="ghost-fog pointer-events-none absolute inset-0"
+          />
+        )}
+        {map && mode === "swipe" && shownYear !== null && (
+          <SwipeCompare
+            main={map}
+            position={swipe}
+            onPositionChange={setSwipe}
+            oldLabel={String(shownYear)}
+          />
+        )}
       </main>
     </div>
   );

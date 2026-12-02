@@ -12,11 +12,19 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 
 - 2026-12-02, F1, `nearestCovered` property. Counterexample: one sheet with `year: 1931`, point `[-66, 24]`. Cause: a bug in the test, not the code. The test returned the `expect(...)` result, and fast-check treats a returned non-`undefined` value as a property result. Fix: assert, then `return;`. The property itself was kept unchanged.
 
+- 2026-12-02, F2, tile-corner property in `tilemath`. Counterexample: `{z:21, x:0, y:1957291}`, corner off by 1.19e-6 px against a 1e-6 px tolerance. Cause: double precision after the mercator round trip at z21, not a logic error. Fix: tolerance set to 1e-4 px with the reason in the test; the property is otherwise unchanged.
+
 ## Findings while building
 
 - 2026-12-02, F1: the OIM catalogue API needs a key, but each public map page (`/map/<volume>`) embeds every georeferenced layer with its TileJSON, bounds and ground control points. `scripts/build-sheet-index.mjs` reads that public data. The page also embeds OIM's own API key; GhostLot does not use it.
 - 2026-12-02, F1: the PR #1 plan listed Columbus editions 1887, 1901 and 1930. On OIM, 1887 and the three 1901 volumes have no georeferenced sheets, and "1930" is an FHA block map, not a Sanborn volume. Usable editions: 1891 (4 sheets), 1921 (53), 1922 (86).
 - 2026-12-02, F1: key maps cover a whole volume at small scale. Counting them as coverage made almost every Columbus point look covered, so the index keeps only main-content layers.
+
+- 2026-12-02, F2: an affine fit to three control points is exact, so its residual is always 0. Reporting that as "0 m alignment error" would be false precision. `rmsResidualMeters` returns null for three points and the UI says the error cannot be estimated.
+- 2026-12-02, F2: Sanborn colours encode building material (pink brick, yellow frame). A strong sepia tint would hide that, so the tint is mild and can be turned off.
+
+- 2026-12-02, F2: the e2e test for the overlay found zero OIM tile requests. Cause: Turbopack does not emit MapLibre 6's module worker, so `Worker failed to load` and no tiles of any kind loaded in the production build (the F1 basemap was blank too; F1's tests did not look at the map). Fix: `scripts/copy-maplibre-worker.mjs` (predev/prebuild) and `setWorkerUrl`.
+- 2026-12-02, F2: OIM layer COGs include each sheet's paper margins, so neighbouring sheets covered each other. OIM's public map page carries a per-layer trim mask; the index now stores it and tiles are clipped to it client-side through a MapLibre custom protocol. Only 56 of 143 Columbus sheets have a mask on OIM; the others show unclipped.
 
 ## Hooks that fired and what they caught
 
@@ -25,6 +33,7 @@ None yet.
 ## Specs
 
 - F1: `.kiro/specs/f01-address-search/` (EARS requirements, design with properties, tasks).
+- F2: `.kiro/specs/f02-time-slider/`.
 
 ## Powers, skills, MCP servers used
 
