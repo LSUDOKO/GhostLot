@@ -60,6 +60,10 @@ npm run dev                  # http://localhost:3000
 
 Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run e2e` (first run: `npx playwright install chromium`), `npm run build`.
 
+## API and MCP
+
+REST endpoints under `/api/v1` (rate-limited per client): `sheets`, `history`, `epa`, `score`. The `ghostlot-mcp` server in [`mcp/`](mcp) exposes `sheets_for`, `history_at` and `haunting_score` to Kiro and other MCP clients. Tool reference and setup: [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md).
+
 ## Built with Kiro
 
 Steering, specs, hooks, custom agents and MCP servers live in [`.kiro/`](.kiro). Notes on how each was used: [docs/KIRO_LOG.md](docs/KIRO_LOG.md).

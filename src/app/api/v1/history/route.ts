@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { LIMITS, rateLimited } from "@/lib/ratelimit";
 import { handleError, LatLonQuery } from "@/lib/api";
 import { historyAt } from "@/lib/history-service";
 
@@ -9,6 +10,8 @@ import { historyAt } from "@/lib/history-service";
  * not configured, returns the crops with `aiConfigured: false` and no uses.
  */
 export async function GET(request: NextRequest) {
+  const limited = rateLimited(request, "history", LIMITS.model);
+  if (limited) return limited;
   const q = request.nextUrl.searchParams;
   try {
     const { lat, lon } = LatLonQuery.parse({ lat: q.get("lat"), lon: q.get("lon") });
