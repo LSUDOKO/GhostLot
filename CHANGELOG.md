@@ -18,6 +18,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- F12 Night Shift for Kiro Crew: a work ledger (`crew/ledger.json`, pure logic in `src/core/ledger.ts`), worker commands (`npm run night-shift -- run <city_index|read_sheets|epa_recheck>`) with validator checks, conductor instructions, a watch list, and `crew/install.sh` to register the weekly EPA recheck and nightly coverage jobs with `kirocrew cron`.
+
 - F8 Ghost Lens and F9 VR walk: one three.js + WebXR scene of the shown edition's buildings. AR (Chrome on ARCore Android) places them from GPS and compass with manual rotate/offset alignment; VR (Quest browser) has teleport, fog, a lantern and a captioned generated ambient sound. Without WebXR, AR falls back to the F6 3D map and VR to an on-screen 3D preview.
 
 - F10 The Caretaker: a spoken tour built only from the evidence on screen (editions, confident hazard readings, EPA records, score, disclaimer), captions always shown, browser speech with Stop. Amazon Polly voice waits for AWS credentials.

@@ -54,6 +54,9 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 
 - 2026-12-02, review (semantic_reviewer standing in for `pr-reviewer`): blocker B1, a failed map reading (Bedrock or LoC outage, schema failure twice) gave `hauntingScore([])` = 0 "Calm", a false all-clear in the UI, API, MCP and sweep. Fixed with `readingOutcome` (only read/cached sheets allow a score) and its properties. Ten should-fix findings fixed in the same branch: spoofable rate-limit key, sweep cost, EPA corner gaps and truncation, incomplete redaction, Caretaker wording and false negatives, stale search race, CSV formula injection, duplicate model calls.
 
+- 2026-12-02, F12: Kiro Crew keeps cron jobs in `~/.kiro/crew/crons.json` on the Gateway machine (introspect agent, kiro.dev/docs/crew/features/cron.md), so the repo holds the conductor instructions, worker commands, ledger and an install script. First live `epa_recheck` at High & Broad: 19 records, first snapshot written; the report marks UST Finder placeholder-coordinate records as "location uncertain".
+- 2026-12-02, F12: the ledger property first used `return expect(...)`, the same test bug as F1 (fast-check reads the returned value as the property result). Fixed the test.
+
 ## Hooks that fired and what they caught
 
 None yet.
@@ -70,6 +73,7 @@ None yet.
 - F7: `.kiro/specs/f07-area-sweep/`.
 - F10: `.kiro/specs/f10-caretaker/`.
 - F8, F9: `.kiro/specs/f08-ghost-lens/`, `.kiro/specs/f09-vr-walk/`.
+- F12: `.kiro/specs/f12-crew-bots/`.
 
 ## Powers, skills, MCP servers used
 
