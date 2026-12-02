@@ -9,6 +9,9 @@ updates:
       # react and react-dom must move together (a version mismatch breaks rendering).
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      # tailwindcss and its Turbopack loader ship together.
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
     ignore:
       # Keep Node type definitions on the runtime's major (engines: node >= 22).
       - dependency-name: "@types/node"
