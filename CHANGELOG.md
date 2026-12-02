@@ -6,6 +6,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- F7 area sweep: schools, kindergartens, daycares, playgrounds and parks from OpenStreetMap in the map view (up to 4 km², 40 places), each scored from the old maps and EPA records, ranked, shown as a heat map, exported as CSV with sources and the disclaimer, or printed to PDF. `GET /api/v1/sweep` and MCP `sweep(bbox)`.
+
 - F6 3D ghost buildings: F3 footprints of the shown edition extruded on today's map (stories x 3.5 m, Sanborn material colours), hazards glow and pulse (not under reduced motion), click for the evidence card, fly-through. Disabled with a reason when there is no map reading.
 
 - F11 public API and MCP: `GET /api/v1/score` (server-side Haunting Score with reasons and disclaimer), per-client token-bucket rate limits on every `/api/v1` route (429 with `Retry-After`), and the `ghostlot-mcp` stdio server (`sheets_for`, `history_at`, `haunting_score`) in `mcp/`, with a handshake test in CI. `sweep` follows with F7.

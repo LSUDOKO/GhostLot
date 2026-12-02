@@ -20,6 +20,7 @@ const calls: [string, Record<string, unknown>][] = [
   ["sheets_for", { lat: 39.96216079065, lon: -83.000704785988 }],
   ["history_at", { lat: 39.96216079065, lon: -83.000704785988, radius_m: 120 }],
   ["haunting_score", { address: "1 S High St, Columbus, OH 43215" }],
+  ["sweep", { bbox: [-83.004, 39.959, -82.996, 39.965] }],
 ];
 let failed = 0;
 for (const [name, args] of calls) {

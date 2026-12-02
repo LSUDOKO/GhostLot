@@ -5,7 +5,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { DISCLAIMER } from "@/core/disclaimer";
 import type { LonLat } from "@/core/geo";
 import { AddressSearch } from "./AddressSearch";
-import { MapView, type Overlay, type Pin } from "./MapView";
+import { MapView, type Overlay, type Pin, type SweepPoint } from "./MapView";
 import { OverlayControls, type CompareMode } from "./OverlayControls";
 import { SwipeCompare } from "./SwipeCompare";
 import { HistoryPanel, type HistoryResponse } from "./HistoryPanel";
@@ -14,6 +14,7 @@ import { groupHazards, hauntingScore } from "@/core/score";
 import { matchHazardsToEpa } from "@/core/epa";
 import { EpaPanel, type EpaResponse } from "./EpaPanel";
 import { GhostCard } from "./GhostCard";
+import { SweepPanel, type SweepResponse } from "./SweepPanel";
 import { ghostBuildings } from "@/core/extrude";
 import { prefersReducedMotion } from "./MapView";
 
@@ -72,6 +73,17 @@ export function GhostLotApp() {
   const [epa, setEpa] = useState<EpaResponse | "unavailable" | null>(null);
   const [ghosts3d, setGhosts3d] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [sweepResult, setSweepResult] = useState<SweepResponse | null>(null);
+  const sweepPoints: SweepPoint[] = useMemo(
+    () =>
+      (sweepResult?.rows ?? []).map((r) => ({
+        id: r.place.id,
+        lon: r.place.lon,
+        lat: r.place.lat,
+        score: r.score,
+      })),
+    [sweepResult],
+  );
 
   const run = useCallback(async (query: string) => {
     setLookup({ state: "loading" });
@@ -207,6 +219,8 @@ export function GhostLotApp() {
           <EpaPanel key={data.point.join(",")} point={data.point} onEpa={setEpa} />
         )}
 
+        <SweepPanel map={map} onResult={setSweepResult} />
+
         <p
           role="note"
           className="rounded border border-zinc-700 p-3 text-sm text-zinc-300"
@@ -230,6 +244,7 @@ export function GhostLotApp() {
           pins={pins}
           ghosts={ghosts}
           onGhostClick={setSelected}
+          sweepPoints={sweepPoints}
         />
         {shownYear !== null && (
           <div

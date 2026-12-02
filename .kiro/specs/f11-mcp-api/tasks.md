@@ -5,5 +5,5 @@
 - [x] 3. `mcp/` server with `sheets_for`, `history_at`, `haunting_score`
 - [x] 4. Handshake test (CI job) and smoke run against a production build
 - [x] 5. `docs/MCP_TOOLS.md`, README section
-- [ ] 6. `sweep(bbox)` tool (after F7)
+- [x] 6. `sweep(bbox)` tool (after F7)
 - [ ] 7. Register `ghostlot` in `.kiro/settings/mcp.json` (left for the owner; snippet in docs/MCP_TOOLS.md)

@@ -62,7 +62,7 @@ Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run e2e` (first ru
 
 ## API and MCP
 
-REST endpoints under `/api/v1` (rate-limited per client): `sheets`, `history`, `epa`, `score`. The `ghostlot-mcp` server in [`mcp/`](mcp) exposes `sheets_for`, `history_at` and `haunting_score` to Kiro and other MCP clients. Tool reference and setup: [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md).
+REST endpoints under `/api/v1` (rate-limited per client): `sheets`, `history`, `epa`, `score`, `sweep`. The `ghostlot-mcp` server in [`mcp/`](mcp) exposes `sheets_for`, `history_at`, `haunting_score` and `sweep` to Kiro and other MCP clients. Tool reference and setup: [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md).
 
 ## Built with Kiro
 

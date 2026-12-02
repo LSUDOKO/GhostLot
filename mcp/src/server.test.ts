@@ -55,7 +55,7 @@ test("ghostlot-mcp lists its tools over stdio", async () => {
   const list = await waitFor(2);
   server.kill();
   const names = list.result.tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["haunting_score", "history_at", "sheets_for"]);
+  assert.deepEqual(names, ["haunting_score", "history_at", "sheets_for", "sweep"]);
   const history = list.result.tools.find((t) => t.name === "history_at")!;
   assert.ok("radius_m" in history.inputSchema.properties);
 });
