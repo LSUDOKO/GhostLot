@@ -8,7 +8,9 @@ import { AddressSearch } from "./AddressSearch";
 import { MapView, type Overlay } from "./MapView";
 import { OverlayControls, type CompareMode } from "./OverlayControls";
 import { SwipeCompare } from "./SwipeCompare";
-import { HistoryPanel } from "./HistoryPanel";
+import { HistoryPanel, type HistoryResponse } from "./HistoryPanel";
+import { ScoreCard } from "./ScoreCard";
+import { groupHazards, hauntingScore } from "@/core/score";
 
 export type SheetSummary = {
   id: string;
@@ -61,6 +63,7 @@ export function GhostLotApp() {
   const [sepia, setSepia] = useState(true);
   const [map, setMap] = useState<MlMap | null>(null);
   const [tiles, setTiles] = useState<"loading" | "loaded">("loaded");
+  const [history, setHistory] = useState<HistoryResponse | null>(null);
 
   const run = useCallback(async (query: string) => {
     setLookup({ state: "loading" });
@@ -69,6 +72,7 @@ export function GhostLotApp() {
       setLookup({ state: "done", data });
       setCenter(data.point);
       setYear(data.editions.at(-1) ?? null);
+      setHistory(null);
     } catch (e) {
       setLookup({
         state: "error",
@@ -125,7 +129,19 @@ export function GhostLotApp() {
           />
         )}
         {data && data.sheets.length > 0 && (
-          <HistoryPanel key={data.point.join(",")} point={data.point} />
+          <ScoreCard
+            result={
+              history?.aiConfigured ? hauntingScore(groupHazards(history.uses)) : null
+            }
+            state={stateOf(data.matchedAddress)}
+          />
+        )}
+        {data && data.sheets.length > 0 && (
+          <HistoryPanel
+            key={data.point.join(",")}
+            point={data.point}
+            onHistory={setHistory}
+          />
         )}
 
         <p
@@ -225,4 +241,10 @@ function Coverage({
 
 function formatKm(m: number) {
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
+}
+
+/** Two-letter state from a Census matched address ("1 S HIGH ST, COLUMBUS, OH, 43215"). */
+function stateOf(matched: string | null): string | null {
+  const m = matched?.match(/,\s*([A-Z]{2}),\s*\d{5}/);
+  return m ? m[1] : null;
 }

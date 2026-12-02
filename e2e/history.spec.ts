@@ -23,6 +23,13 @@ test("F3: without Bedrock the panel shows the real map crops and no claims", asy
   });
   await expect(page.getByRole("list", { name: "Historic uses" })).toHaveCount(0);
 
+  // F5: no reading means no score, and the disclaimer still sits in the score card.
+  const card = page.getByRole("region", { name: "Haunting Score" });
+  await expect(card).toContainText("No score yet");
+  await expect(card).toContainText(
+    "Screening tool, not a Phase I ESA or legal advice. Talk to a professional.",
+  );
+
   const crops = page.getByRole("list", { name: "Map crops" }).getByRole("img");
   await expect(crops.first()).toBeVisible();
   for (const img of await crops.all()) {
