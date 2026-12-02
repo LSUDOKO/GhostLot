@@ -39,12 +39,18 @@ export function ScoreCard({
   result,
   state,
   epaNote,
+  why,
+  note,
 }: {
   result: HauntingScore | null;
   /** Two-letter state of the address, for the agency link. */
   state: string | null;
   /** Shown under the score, e.g. "EPA records unavailable". */
   epaNote?: string | null;
+  /** Why there is no score (shown when result is null). */
+  why?: string | null;
+  /** E.g. a partial reading. */
+  note?: string | null;
 }) {
   return (
     <section
@@ -108,9 +114,11 @@ export function ScoreCard({
         </>
       ) : (
         <p className="text-sm text-zinc-300">
-          No score yet: a score needs the map reading, which is not available here.
+          No score yet.{" "}
+          {why ?? "A score needs the map reading, which is not available here."}
         </p>
       )}
+      {note && <p className="text-sm text-amber-200">{note}</p>}
       {epaNote && <p className="text-sm text-amber-200">{epaNote}</p>}
       <p
         role="note"

@@ -21,10 +21,10 @@ const BboxQuery = z
 /**
  * GET /api/v1/sweep?bbox=west,south,east,north
  * Schools, daycares, playgrounds and parks (OpenStreetMap) in the box, ranked
- * by Haunting Score, with sources. Up to 4 km² and 40 places per sweep.
+ * by Haunting Score, with sources. Up to 2 km² and 40 places per sweep.
  */
 export async function GET(request: NextRequest) {
-  const limited = rateLimited(request, "sweep", { capacity: 3, perSec: 1 / 60 });
+  const limited = rateLimited(request, "sweep", { capacity: 1, perSec: 1 / 120 });
   if (limited) return limited;
   try {
     const bbox = BboxQuery.parse(

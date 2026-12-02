@@ -62,7 +62,10 @@ const features = <A extends z.ZodType>(attrs: A) =>
     exceededTransferLimit: z.boolean().optional(),
   });
 
-function queryUrl(base: string, layer: number, p: LonLat, radiusM: number) {
+const PAGE = 200;
+const MAX_PAGES = 5;
+
+function queryUrl(base: string, layer: number, p: LonLat, radiusM: number, offset = 0) {
   const q = new URLSearchParams({
     geometry: `${p[0]},${p[1]}`,
     geometryType: "esriGeometryPoint",
@@ -72,29 +75,53 @@ function queryUrl(base: string, layer: number, p: LonLat, radiusM: number) {
     spatialRel: "esriSpatialRelIntersects",
     outFields: "*",
     returnGeometry: "false",
-    resultRecordCount: "200",
+    resultRecordCount: String(PAGE),
+    resultOffset: String(offset),
+    orderByFields: "OBJECTID",
     f: "json",
   });
   return `${base}/${layer}/query?${q}`;
 }
 
+type Loaded = { records: EpaRecord[]; partial: boolean };
+
 type Source = {
   program: EpaProgram;
-  load: (p: LonLat, r: number) => Promise<EpaRecord[]>;
+  load: (p: LonLat, r: number) => Promise<Loaded>;
 };
 
-const frsSource = (program: EpaProgram, layer: number, fallbackUrl: string): Source => ({
-  program,
-  load: async (p, r) => {
+/** Page through an ArcGIS layer; `partial` when more than MAX_PAGES x PAGE records exist. */
+async function paged<A extends z.ZodType>(
+  upstream: string,
+  base: string,
+  layer: number,
+  p: LonLat,
+  r: number,
+  attrs: A,
+  toRecord: (a: z.infer<A>) => EpaRecord,
+): Promise<Loaded> {
+  const records: EpaRecord[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
     const d = await fetchJson(
-      `epa_${program.toLowerCase()}`,
-      queryUrl(FRS, layer, p, r),
-      features(FrsAttrs),
+      upstream,
+      queryUrl(base, layer, p, r, page * PAGE),
+      features(attrs),
       {
         timeoutMs: 15_000,
       },
     );
-    return d.features.map(({ attributes: a }) => ({
+    records.push(
+      ...d.features.map((f) => toRecord((f as { attributes: z.infer<A> }).attributes)),
+    );
+    if (!d.exceededTransferLimit) return { records, partial: false };
+  }
+  return { records, partial: true };
+}
+
+const frsSource = (program: EpaProgram, layer: number, fallbackUrl: string): Source => ({
+  program,
+  load: (p, r) =>
+    paged(`epa_${program.toLowerCase()}`, FRS, layer, p, r, FrsAttrs, (a) => ({
       id: `${program}:${a.REGISTRY_ID}:${a.PGM_SYS_ID}`,
       program,
       ...redactPrivate({
@@ -112,18 +139,14 @@ const frsSource = (program: EpaProgram, layer: number, fallbackUrl: string): Sou
       lon: a.LONGITUDE83,
       url: a.FAC_URL?.startsWith("https://") ? a.FAC_URL : fallbackUrl,
       locationApproximate: false,
-    }));
-  },
+    })),
 });
 
 const SOURCES: Source[] = [
   {
     program: "UST",
-    load: async (p, r) => {
-      const d = await fetchJson("epa_ust", queryUrl(UST, 0, p, r), features(UstAttrs), {
-        timeoutMs: 15_000,
-      });
-      return d.features.map(({ attributes: a }) => ({
+    load: (p, r) =>
+      paged("epa_ust", UST, 0, p, r, UstAttrs, (a) => ({
         id: `UST:${a.Facility_ID}`,
         program: "UST" as const,
         ...redactPrivate({ name: a.Name || "Unnamed facility", address: a.Address }),
@@ -132,16 +155,12 @@ const SOURCES: Source[] = [
         lon: a.Longitude,
         url: UST_FINDER_URL,
         locationApproximate: false,
-      }));
-    },
+      })),
   },
   {
     program: "LUST",
-    load: async (p, r) => {
-      const d = await fetchJson("epa_lust", queryUrl(UST, 1, p, r), features(LustAttrs), {
-        timeoutMs: 15_000,
-      });
-      return d.features.map(({ attributes: a }) => ({
+    load: (p, r) =>
+      paged("epa_lust", UST, 1, p, r, LustAttrs, (a) => ({
         id: `LUST:${a.LUST_ID}`,
         program: "LUST" as const,
         ...redactPrivate({ name: a.Name || "Unnamed site", address: a.Address }),
@@ -150,8 +169,7 @@ const SOURCES: Source[] = [
         lon: a.Longitude,
         url: UST_FINDER_URL,
         locationApproximate: false,
-      }));
-    },
+      })),
   },
   frsSource("RCRA", 15, "https://www.epa.gov/enviro/rcrainfo-overview"),
   frsSource("ACRES", 0, "https://www.epa.gov/brownfields"),
@@ -160,7 +178,8 @@ const SOURCES: Source[] = [
 
 export type EpaSourceStatus = {
   program: EpaProgram;
-  status: "ok" | "unavailable";
+  /** "partial": more records exist than were fetched. */
+  status: "ok" | "partial" | "unavailable";
   count: number;
 };
 
@@ -180,8 +199,12 @@ export async function epaAt(point: LonLat, radiusM: number): Promise<EpaAt> {
   results.forEach((r, i) => {
     const program = SOURCES[i].program;
     if (r.status === "fulfilled") {
-      all.push(...r.value);
-      sources.push({ program, status: "ok", count: r.value.length });
+      all.push(...r.value.records);
+      sources.push({
+        program,
+        status: r.value.partial ? "partial" : "ok",
+        count: r.value.records.length,
+      });
     } else {
       const why = r.reason instanceof UpstreamError ? r.reason.message : "error";
       console.warn(`[epa] ${program} failed: ${why}`);

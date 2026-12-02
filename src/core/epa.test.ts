@@ -6,6 +6,7 @@ import {
   matchHazardsToEpa,
   MATCH_RADIUS_M,
   redactPrivate,
+  WITHHELD,
   withinRadius,
   type EpaRecord,
 } from "./epa";
@@ -133,14 +134,54 @@ describe("redactPrivate", () => {
   it("withholds names and addresses of private residences", () => {
     expect(
       redactPrivate({ name: "UNKNOWN (OREM RESIDENCE)", address: "6082 OLD RT 8 RD" }),
-    ).toEqual({
-      name: "Private residence (name withheld)",
-      address: "Address withheld",
-    });
+    ).toEqual(WITHHELD);
     expect(redactPrivate({ name: "GALBREATH CO.", address: "65 E STATE ST" })).toEqual({
       name: "GALBREATH CO.",
       address: "65 E STATE ST",
     });
+  });
+
+  it("withholds person-named records and residences flagged in the address", () => {
+    expect(redactPrivate({ name: "SMITH, JOHN", address: "12 ELM ST" })).toEqual(
+      WITHHELD,
+    );
+    expect(redactPrivate({ name: "SMITH, JOHN A.", address: "12 ELM ST" })).toEqual(
+      WITHHELD,
+    );
+    expect(
+      redactPrivate({ name: "J SMITH", address: "12 ELM ST (PRIVATE RESIDENCE)" }),
+    ).toEqual(WITHHELD);
+  });
+
+  it("keeps businesses whose names contain 'home' or look like 'NAME, NAME'", () => {
+    for (const name of [
+      "HOME DEPOT #3801",
+      "WESLEY GLEN NURSING HOME",
+      "SMITH, BROS",
+      "MILLER, INC",
+    ])
+      expect(redactPrivate({ name, address: "1 MAIN ST" }).name).toBe(name);
+  });
+
+  it("property: a redacted record keeps neither its name nor its address", () => {
+    fc.assert(
+      fc.property(
+        fc.string({ maxLength: 30 }),
+        fc.string({ maxLength: 30 }),
+        fc.constantFrom("", " RESIDENCE", " (PRIVATE)", " residential"),
+        (name, address, mark) => {
+          for (const input of [
+            { name: name + mark, address },
+            { name, address: address + mark },
+          ]) {
+            const out = redactPrivate(input);
+            if (mark) expect(out).toEqual(WITHHELD);
+            if (out.name === WITHHELD.name) expect(out.address).toBe(WITHHELD.address);
+            else expect(out).toEqual(input);
+          }
+        },
+      ),
+    );
   });
 });
 

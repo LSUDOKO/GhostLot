@@ -2,6 +2,7 @@ import { z } from "zod";
 import { cropAround, type PxBox } from "@/core/box";
 import type { LonLat } from "@/core/geo";
 import { toHistoricUses, type HistoricUse } from "@/core/reading";
+import type { SheetStatus } from "@/core/readiness";
 import { applyAffine, fitAffine, invertAffine } from "@/core/transform";
 import { extractionPrompt, PROMPT_VERSION } from "@/extract/prompt";
 import { ModelOutputSchema, parseModelOutput, type ModelOutput } from "@/extract/schema";
@@ -23,7 +24,7 @@ export type SheetReading = {
   sourceUrl: string;
   locItemUrl: string;
   cropUrl: string;
-  status: "read" | "cached" | "not_configured" | "unavailable" | "invalid_output";
+  status: SheetStatus;
 };
 
 export type PublicUse = Omit<HistoricUse, "evidenceRegion"> & { evidenceCropUrl: string };
@@ -63,7 +64,13 @@ async function readCrop(
   return null;
 }
 
-export async function historyAt(point: LonLat): Promise<HistoryAt> {
+/** One model call per cache key at a time, even under concurrent requests (F3 req 6). */
+const inFlight = new Map<string, Promise<z.infer<typeof CachedSchema> | null>>();
+
+/** Optional cap on model calls for one request (the sweep shares one across places). */
+export type ModelBudget = { left: number };
+
+export async function historyAt(point: LonLat, budget?: ModelBudget): Promise<HistoryAt> {
   const cfg = bedrockEnv();
   const sheets: SheetReading[] = [];
   const uses: PublicUse[] = [];
@@ -86,19 +93,39 @@ export async function historyAt(point: LonLat): Promise<HistoryAt> {
     let cached = await cacheGet("extract", key, CachedSchema);
     let status: SheetReading["status"] = "cached";
     if (!cached) {
+      if (budget && budget.left <= 0) {
+        sheets.push({ ...base, status: "unavailable" });
+        continue;
+      }
+      let job = inFlight.get(key);
+      if (!job) {
+        if (budget) budget.left--;
+        job = (async () => {
+          const jpeg = await fetchIiifJpeg(
+            iiifRegionUrl(sheet.iiifInfo, crop, MODEL_IMAGE_MAX),
+          );
+          const seen = jpegSize(jpeg);
+          if (!seen) throw new UpstreamError("loc_iiif", "not a JPEG");
+          const output = await readCrop(jpeg, seen);
+          if (!output) return null;
+          const value = { seen, output };
+          // A failed cache write must not lose a paid reading.
+          await cachePut("extract", key, value).catch((e) =>
+            console.warn(
+              `[history] cache write failed: ${e instanceof Error ? e.name : "error"}`,
+            ),
+          );
+          return value;
+        })().finally(() => inFlight.delete(key));
+        inFlight.set(key, job);
+      }
       try {
-        const jpeg = await fetchIiifJpeg(
-          iiifRegionUrl(sheet.iiifInfo, crop, MODEL_IMAGE_MAX),
-        );
-        const seen = jpegSize(jpeg);
-        if (!seen) throw new UpstreamError("loc_iiif", "not a JPEG");
-        const output = await readCrop(jpeg, seen);
-        if (!output) {
+        const value = await job;
+        if (!value) {
           sheets.push({ ...base, status: "invalid_output" });
           continue;
         }
-        cached = { seen, output };
-        await cachePut("extract", key, cached);
+        cached = value;
         status = "read";
       } catch (e) {
         if (!(e instanceof UpstreamError)) throw e;

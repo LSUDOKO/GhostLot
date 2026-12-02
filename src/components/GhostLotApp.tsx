@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { DISCLAIMER } from "@/core/disclaimer";
 import type { LonLat } from "@/core/geo";
@@ -11,6 +11,7 @@ import { SwipeCompare } from "./SwipeCompare";
 import { HistoryPanel, type HistoryResponse } from "./HistoryPanel";
 import { ScoreCard } from "./ScoreCard";
 import { groupHazards, hauntingScore } from "@/core/score";
+import { readingOutcome } from "@/core/readiness";
 import { matchHazardsToEpa } from "@/core/epa";
 import { EpaPanel, type EpaResponse } from "./EpaPanel";
 import { GhostCard } from "./GhostCard";
@@ -86,10 +87,14 @@ export function GhostLotApp() {
     [sweepResult],
   );
 
+  // Only the latest search may update the page (a slow earlier one is ignored).
+  const latestRun = useRef(0);
   const run = useCallback(async (query: string) => {
+    const id = ++latestRun.current;
     setLookup({ state: "loading" });
     try {
       const data = await fetchSheets(query);
+      if (id !== latestRun.current) return;
       setLookup({ state: "done", data });
       setCenter(data.point);
       setYear(data.editions.at(-1) ?? null);
@@ -98,6 +103,7 @@ export function GhostLotApp() {
       setGhosts3d(false);
       setSelected(null);
     } catch (e) {
+      if (id !== latestRun.current) return;
       setLookup({
         state: "error",
         message: e instanceof Error ? e.message : "Something went wrong.",
@@ -129,15 +135,27 @@ export function GhostLotApp() {
         .map((r) => ({ id: r.id, lon: r.lon, lat: r.lat, label: r.name })),
     [epaRecords],
   );
-  const score = history?.aiConfigured
-    ? hauntingScore(matchHazardsToEpa(groupHazards(history.uses), epaRecords))
+  const outcome = history
+    ? readingOutcome(
+        history.aiConfigured,
+        history.sheets.map((s) => s.status),
+      )
+    : null;
+  const score =
+    history && outcome?.canScore
+      ? hauntingScore(matchHazardsToEpa(groupHazards(history.uses), epaRecords))
+      : null;
+  const scoreNote = outcome?.partial
+    ? `${outcome.failedSheets} map ${outcome.failedSheets === 1 ? "sheet" : "sheets"} could not be read; the score uses the others.`
     : null;
   const epaNote =
-    epa === "unavailable"
-      ? "EPA records: unavailable. The score uses the map readings only."
-      : epa && epa.sources.some((s) => s.status === "unavailable")
-        ? "Some EPA sources are unavailable; matches from them are not counted."
-        : null;
+    epa === null
+      ? "Still checking EPA records; an EPA match can raise the score."
+      : epa === "unavailable"
+        ? "EPA records: unavailable. The score uses the map readings only."
+        : epa && epa.sources.some((s) => s.status !== "ok")
+          ? "Some EPA sources are unavailable or incomplete; matches from them may be missing."
+          : null;
   const shownSheets = (data?.overlaySheets ?? []).filter((s) => s.year === shownYear);
   const yearUses = useMemo(
     () =>
@@ -207,6 +225,8 @@ export function GhostLotApp() {
             result={score}
             state={stateOf(data.matchedAddress)}
             epaNote={epaNote}
+            why={history ? (outcome?.why ?? null) : "Reading the map sheets???"}
+            note={scoreNote}
           />
         )}
         {data && data.sheets.length > 0 && history && epa !== null && (
@@ -215,6 +235,10 @@ export function GhostLotApp() {
             input={{
               editions: data.editions,
               aiConfigured: history.aiConfigured,
+              sheetsRead: outcome?.readSheets ?? 0,
+              sheetsFailed: outcome?.failedSheets ?? 0,
+              epaPartial:
+                epa !== "unavailable" && epa.sources.some((s) => s.status !== "ok"),
               uses: history.uses,
               epa: epa === "unavailable" ? null : epa.records,
               score: score && { score: score.score, level: score.level },

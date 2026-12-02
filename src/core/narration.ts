@@ -1,3 +1,4 @@
+import { DISCLAIMER } from "./disclaimer";
 import type { EpaProgram } from "./epa";
 import { HAZARD_LABELS, isHazard, type HazardCategory } from "./hazard";
 import { MIN_CONFIDENCE } from "./reading";
@@ -12,9 +13,9 @@ const WHY: Partial<Record<HazardCategory, string>> = {
   paint_varnish: "Paint and varnish works used lead pigments and solvents.",
   chemical_works: "Chemical works may have left residues behind.",
   foundry_metal: "Foundries and metal works can leave metals in the ground.",
-  tannery: "Tanneries used chromium and other chemicals.",
+  tannery: "Tanneries of that era used chromium and other chemicals.",
   manufactured_gas_plant:
-    "Gas works left coal tar, which can stay in the ground for a century.",
+    "Gas works may have left coal tar, which can stay in the ground for a century.",
   printing: "Print shops used inks and solvents.",
   rail_yard: "Rail yards handled fuel, oil and coal.",
 };
@@ -30,6 +31,11 @@ const PROGRAM_SPOKEN: Record<EpaProgram, string> = {
 export type NarrationInput = {
   editions: number[];
   aiConfigured: boolean;
+  /** Sheets actually read (read or cached) and sheets whose reading failed. */
+  sheetsRead: number;
+  sheetsFailed: number;
+  /** Some EPA sources failed or were cut short. */
+  epaPartial: boolean;
   uses: {
     label: string;
     year: number;
@@ -91,9 +97,17 @@ export function narrationScript(inp: NarrationInput): Line[] {
       )
       .sort((a, b) => a.u.distanceMeters - b.u.distanceMeters || a.u.year - b.u.year)
       .slice(0, MAX_USES);
-    if (told.length === 0) {
+    if (inp.sheetsRead === 0) {
       lines.push({
-        text: "The maps read here show no listed high-concern uses nearby.",
+        text: "The map sheets could not be read just now, so I will not guess what stood here.",
+        refs: [],
+      });
+    } else if (told.length === 0) {
+      lines.push({
+        text:
+          inp.sheetsFailed > 0
+            ? "The sheets I could read show no listed high-concern uses nearby. Some sheets could not be read."
+            : "The maps read here show no listed high-concern uses nearby.",
         refs: [],
       });
     }
@@ -114,7 +128,9 @@ export function narrationScript(inp: NarrationInput): Line[] {
       .filter(({ r }) => !r.locationApproximate);
     if (exact.length === 0) {
       lines.push({
-        text: "EPA lists no records with an exact location within 250 metres.",
+        text: inp.epaPartial
+          ? "Some EPA sources could not be checked, so I cannot say whether records exist nearby."
+          : "EPA lists no records with an exact location within 250 metres.",
         refs: [],
       });
     } else {
@@ -122,7 +138,7 @@ export function narrationScript(inp: NarrationInput): Line[] {
         b.r.distanceMeters < a.r.distanceMeters ? b : a,
       );
       lines.push({
-        text: `EPA lists ${exact.length} ${exact.length === 1 ? "record" : "records"} within 250 metres. The nearest is a ${PROGRAM_SPOKEN[nearest.r.program]} record, ${Math.round(nearest.r.distanceMeters)} metres away.`,
+        text: `EPA lists ${exact.length} ${exact.length === 1 ? "record" : "records"} within 250 metres. The nearest is a ${PROGRAM_SPOKEN[nearest.r.program]} record, ${Math.round(nearest.r.distanceMeters)} metres away.${inp.epaPartial ? " Some EPA sources could not be checked." : ""}`,
         refs: exact.map(({ index }) => ({ kind: "epa" as const, index })),
       });
     }
@@ -135,7 +151,7 @@ export function narrationScript(inp: NarrationInput): Line[] {
     });
   }
   lines.push({
-    text: "Old maps show past use, not proof of contamination. This is a screening tool, not a Phase I assessment or legal advice. Talk to a professional.",
+    text: `Old maps show past use, not proof of contamination. ${DISCLAIMER}`,
     refs: [],
   });
   return lines;

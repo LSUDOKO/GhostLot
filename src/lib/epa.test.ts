@@ -14,8 +14,8 @@ describe.skipIf(process.env.GHOSTLOT_OFFLINE === "1")("epaAt (live EPA)", () => 
       for (const x of r.records) {
         expect(x.distanceMeters).toBeLessThanOrEqual(250);
         expect(x.url.startsWith("https://")).toBe(true);
-        if (/residence/i.test(x.name))
-          expect(x.name).toBe("Private residence (name withheld)");
+        // No raw resident names such as "UNKNOWN (<SURNAME> RESIDENCE)".
+        expect(x.name).not.toMatch(/\(\w+ RESIDENCE\)/i);
       }
       expect(r.ustSnapshotNote).toMatch(/2018-2021/);
     },

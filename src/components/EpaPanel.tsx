@@ -21,7 +21,11 @@ export type EpaResponse = {
   point: LonLat;
   radiusMeters: number;
   records: EpaRecordView[];
-  sources: { program: EpaProgram; status: "ok" | "unavailable"; count: number }[];
+  sources: {
+    program: EpaProgram;
+    status: "ok" | "partial" | "unavailable";
+    count: number;
+  }[];
   ustSnapshotNote: string;
 };
 
@@ -53,6 +57,7 @@ export function EpaPanel({
       .then(async (r) => {
         if (!r.ok) throw new Error(String(r.status));
         const data = (await r.json()) as EpaResponse;
+        if (ctrl.signal.aborted) return;
         setState({ s: "done", data });
         onEpa?.(data);
       })
@@ -90,6 +95,7 @@ export function EpaPanel({
 
 function EpaBody({ data }: { data: EpaResponse }) {
   const down = data.sources.filter((s) => s.status === "unavailable");
+  const partial = data.sources.filter((s) => s.status === "partial");
   const exact = data.records.filter((r) => !r.locationApproximate);
   const approx = data.records.filter((r) => r.locationApproximate);
   return (
@@ -97,6 +103,13 @@ function EpaBody({ data }: { data: EpaResponse }) {
       {down.length > 0 && (
         <p role="alert" className="text-sm text-amber-200">
           Unavailable right now: {down.map((s) => PROGRAM_NAME[s.program]).join("; ")}.
+        </p>
+      )}
+      {partial.length > 0 && (
+        <p className="text-sm text-amber-200">
+          Too many records to list in full:{" "}
+          {partial.map((s) => PROGRAM_NAME[s.program]).join("; ")}. Only the first 1000 of
+          each are shown.
         </p>
       )}
       {exact.length === 0 ? (

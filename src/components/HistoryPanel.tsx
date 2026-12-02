@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { HAZARD_LABELS, isHazard, type HazardCategory } from "@/core/hazard";
 import type { LonLat } from "@/core/geo";
+import type { SheetStatus } from "@/core/readiness";
 
 export type UseItem = {
   sheetId: string;
@@ -25,7 +26,7 @@ export type SheetReading = {
   sourceUrl: string;
   locItemUrl: string;
   cropUrl: string;
-  status: "read" | "cached" | "not_configured" | "unavailable" | "invalid_output";
+  status: SheetStatus;
 };
 
 export type HistoryResponse = {
@@ -55,6 +56,7 @@ export function HistoryPanel({
     fetch(`/api/v1/history?lat=${point[1]}&lon=${point[0]}`, { signal: ctrl.signal })
       .then(async (r) => {
         const body = await r.json().catch(() => null);
+        if (ctrl.signal.aborted) return;
         if (!r.ok)
           throw new Error(body?.message ?? "The map reader is unavailable right now.");
         setState({ s: "done", data: body as HistoryResponse });
