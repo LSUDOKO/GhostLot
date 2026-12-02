@@ -6,6 +6,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- F10 The Caretaker: a spoken tour built only from the evidence on screen (editions, confident hazard readings, EPA records, score, disclaimer), captions always shown, browser speech with Stop. Amazon Polly voice waits for AWS credentials.
+
 - F7 area sweep: schools, kindergartens, daycares, playgrounds and parks from OpenStreetMap in the map view (up to 4 km², 40 places), each scored from the old maps and EPA records, ranked, shown as a heat map, exported as CSV with sources and the disclaimer, or printed to PDF. `GET /api/v1/sweep` and MCP `sweep(bbox)`.
 
 - F6 3D ghost buildings: F3 footprints of the shown edition extruded on today's map (stories x 3.5 m, Sanborn material colours), hazards glow and pulse (not under reduced motion), click for the evidence card, fly-through. Disabled with a reason when there is no map reading.

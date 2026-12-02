@@ -45,6 +45,10 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 
 - 2026-12-02, F7: the sweep e2e test failed twice on Overpass: once with a real HTTP 502, then with timeouts. Node fetch to the public Overpass instance took 37-39 s at that time (queueing). The adapter now waits up to 60 s and retries once only on 5xx; the UI says "OpenStreetMap or EPA is busy right now".
 
+- 2026-12-02, F10: the evidence-only property first scanned every year in a line. Real labels can contain years (the 1921 High & Broad crop reads "BR. ARCHED CEIL'GS 1895"), so years inside a narrated quoted label are treated as evidence. The first script draft also said "maps from 1930 or earlier", a year not in the evidence; reworded.
+
+- 2026-12-02, F10 (bug from F4): axe `landmark-unique` failed with about ten copies of the "What the old maps show" panel. Cause: HistoryPanel, EpaPanel and (new) CaretakerPanel are siblings with the same `key` (the point), so React duplicated them; each copy fetched `/api/v1/history` and hit the rate limit. Fix: one key prefix per panel.
+
 ## Hooks that fired and what they caught
 
 None yet.
@@ -59,6 +63,7 @@ None yet.
 - F11: `.kiro/specs/f11-mcp-api/`.
 - F6: `.kiro/specs/f06-ghost-buildings/`.
 - F7: `.kiro/specs/f07-area-sweep/`.
+- F10: `.kiro/specs/f10-caretaker/`.
 
 ## Powers, skills, MCP servers used
 
