@@ -1,0 +1,11 @@
+{
+  "note": "Lots the Night Shift rechecks weekly against EPA records. Public places or demo addresses only; no private residences.",
+  "lots": [
+    {
+      "id": "high-broad-columbus",
+      "label": "1 S High St, Columbus, OH (Statehouse corner)",
+      "lat": 39.96216079065,
+      "lon": -83.000704785988
+    }
+  ]
+}

@@ -17,11 +17,11 @@ Phase I Environmental Site Assessments (ASTM E1527-21) use fire-insurance maps t
 
 ## Status
 
-Built: F1 address search, F2 old-map overlay and time slider, F3 map reading, F4 EPA cross-check, F5 Haunting Score, F6 3D ghost buildings, F7 area sweep, F8 phone AR, F9 VR walk, F10 spoken guide, F11 API and MCP server. Specs: [`.kiro/specs/`](.kiro/specs).
+Built: F1 address search, F2 old-map overlay and time slider, F3 map reading, F4 EPA cross-check, F5 Haunting Score, F6 3D ghost buildings, F7 area sweep, F8 phone AR, F9 VR walk, F10 spoken guide, F11 API and MCP server, F12 Kiro Crew Night Shift ([`crew/`](crew)). Specs: [`.kiro/specs/`](.kiro/specs).
 
 Waiting on access: F3 needs Amazon Bedrock credentials (an IAM user limited to `bedrock:InvokeModel`) to read maps; without them GhostLot shows the real map crops and makes no claims or scores. F10 uses the browser's voice until Amazon Polly is configured.
 
-Not built yet: F12 Kiro Crew bots. F8 and F9 are tested in their desktop fallbacks; on-device checks need an ARCore phone and a WebXR headset. Order and plan: [docs/PLAN.md](docs/PLAN.md); full spec: [docs/FEATURES.md](docs/FEATURES.md).
+F8 and F9 are tested in their desktop fallbacks; on-device checks need an ARCore phone and a WebXR headset. F12's schedules are registered on the Crew machine with `crew/install.sh`. Order and plan: [docs/PLAN.md](docs/PLAN.md); full spec: [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Architecture
 
