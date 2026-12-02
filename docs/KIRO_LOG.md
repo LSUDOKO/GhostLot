@@ -38,6 +38,9 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 - 2026-12-02, F11: Node 22.22 does not strip TypeScript types by default, so the MCP server runs with `--experimental-strip-types`. The root `tsconfig` excluded `mcp/`, which has its own (`allowImportingTsExtensions`).
 - 2026-12-02, F11: smoke run of all three MCP tools through the SDK client against a production build: real geocoding and EPA data, `haunting_score` returned `result: null` with the reason, as there is no Bedrock. The rate limit returned 429 on the 11th `history` request with `Retry-After: 6`.
 
+- 2026-12-02, F6: the simple-polygon check first computed the shoelace area on absolute lon/lat (~-83, 40). For a one-pixel footprint the rounding error (~7e-13 deg^2) is the size of the area, so a valid ring could test as degenerate. Area is now computed relative to the first vertex.
+- 2026-12-02, F6: headless Chromium (SwiftShader, 1400x850) ran the pulsing 3D view at 6.5-35.5 fps depending on parallel load. The 30 fps target is for a laptop GPU, so the test only checks the render loop is alive (> 1 fps) and logs the number. Nine parallel workers also timed out F2 and F4 tests; workers are now capped (4 local, 2 CI).
+
 ## Hooks that fired and what they caught
 
 None yet.
@@ -50,6 +53,7 @@ None yet.
 - F5: `.kiro/specs/f05-haunting-score/`.
 - F4: `.kiro/specs/f04-epa-crosscheck/`.
 - F11: `.kiro/specs/f11-mcp-api/`.
+- F6: `.kiro/specs/f06-ghost-buildings/`.
 
 ## Powers, skills, MCP servers used
 

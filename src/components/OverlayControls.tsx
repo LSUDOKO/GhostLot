@@ -18,6 +18,12 @@ type Props = {
   onSepia: (s: boolean) => void;
   shownSheets: SheetSummary[];
   tilesLoading: boolean;
+  /** F6: number of readable buildings for the shown year; null when there is no reading. */
+  ghostCount: number | null;
+  ghosts3d: boolean;
+  onGhosts3d: (on: boolean) => void;
+  onFlyThrough: () => void;
+  reducedMotion: boolean;
 };
 
 export function OverlayControls(p: Props) {
@@ -102,6 +108,37 @@ export function OverlayControls(p: Props) {
         This is an estimate from OldInsuranceMaps control points. Old maps can be off by
         more, so treat positions as approximate.
       </p>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-medium text-zinc-200">3D ghost buildings</legend>
+        <label className="flex items-center gap-2 text-sm text-zinc-100">
+          <input
+            type="checkbox"
+            checked={p.ghosts3d}
+            disabled={!p.ghostCount}
+            onChange={(e) => p.onGhosts3d(e.target.checked)}
+            className="accent-amber-300 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300"
+          />
+          Show the {p.year} buildings in 3D
+        </label>
+        <p className="text-sm text-zinc-300">
+          {p.ghostCount === null
+            ? "Needs the map reading, which is not available here."
+            : p.ghostCount === 0
+              ? `No labelled buildings were read on the ${p.year} map.`
+              : `${p.ghostCount} buildings read from the ${p.year} map. Height = stories x 3.5 m; hazards glow red. Select one for its evidence.`}
+        </p>
+        {p.ghosts3d && (
+          <button
+            type="button"
+            onClick={p.onFlyThrough}
+            disabled={p.reducedMotion}
+            className="self-start rounded border border-amber-300 px-3 py-1 text-sm text-amber-100 hover:bg-zinc-800 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60"
+          >
+            {p.reducedMotion ? "Fly-through off (reduced motion)" : "Fly-through"}
+          </button>
+        )}
+      </fieldset>
 
       <details className="text-sm text-zinc-300">
         <summary className="cursor-pointer text-zinc-100 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300">

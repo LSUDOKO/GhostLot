@@ -13,6 +13,9 @@ import { ScoreCard } from "./ScoreCard";
 import { groupHazards, hauntingScore } from "@/core/score";
 import { matchHazardsToEpa } from "@/core/epa";
 import { EpaPanel, type EpaResponse } from "./EpaPanel";
+import { GhostCard } from "./GhostCard";
+import { ghostBuildings } from "@/core/extrude";
+import { prefersReducedMotion } from "./MapView";
 
 export type SheetSummary = {
   id: string;
@@ -67,6 +70,8 @@ export function GhostLotApp() {
   const [tiles, setTiles] = useState<"loading" | "loaded">("loaded");
   const [history, setHistory] = useState<HistoryResponse | null>(null);
   const [epa, setEpa] = useState<EpaResponse | "unavailable" | null>(null);
+  const [ghosts3d, setGhosts3d] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
 
   const run = useCallback(async (query: string) => {
     setLookup({ state: "loading" });
@@ -77,6 +82,8 @@ export function GhostLotApp() {
       setYear(data.editions.at(-1) ?? null);
       setHistory(null);
       setEpa(null);
+      setGhosts3d(false);
+      setSelected(null);
     } catch (e) {
       setLookup({
         state: "error",
@@ -119,6 +126,25 @@ export function GhostLotApp() {
         ? "Some EPA sources are unavailable; matches from them are not counted."
         : null;
   const shownSheets = (data?.overlaySheets ?? []).filter((s) => s.year === shownYear);
+  const yearUses = useMemo(
+    () =>
+      history?.aiConfigured ? history.uses.filter((u) => u.year === shownYear) : null,
+    [history, shownYear],
+  );
+  const ghosts = useMemo(
+    () => (ghosts3d && yearUses?.length ? ghostBuildings(yearUses) : null),
+    [ghosts3d, yearUses],
+  );
+  const selectedUse = selected !== null && yearUses ? (yearUses[selected] ?? null) : null;
+  const flyThrough = useCallback(() => {
+    if (!map || prefersReducedMotion()) return;
+    map.easeTo({
+      bearing: map.getBearing() + 180,
+      pitch: 60,
+      duration: 12_000,
+      essential: false,
+    });
+  }, [map]);
 
   return (
     <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row">
@@ -141,7 +167,10 @@ export function GhostLotApp() {
           <OverlayControls
             years={data.editions}
             year={shownYear}
-            onYear={setYear}
+            onYear={(y) => {
+              setYear(y);
+              setSelected(null);
+            }}
             opacity={opacity}
             onOpacity={setOpacity}
             mode={mode}
@@ -150,6 +179,14 @@ export function GhostLotApp() {
             onSepia={setSepia}
             shownSheets={shownSheets}
             tilesLoading={tiles === "loading"}
+            ghostCount={yearUses ? yearUses.length : null}
+            ghosts3d={ghosts3d}
+            onGhosts3d={(on) => {
+              setGhosts3d(on);
+              setSelected(null);
+            }}
+            onFlyThrough={flyThrough}
+            reducedMotion={typeof window !== "undefined" && prefersReducedMotion()}
           />
         )}
         {data && data.sheets.length > 0 && (
@@ -191,6 +228,8 @@ export function GhostLotApp() {
           onMapReady={setMap}
           onOverlayStatus={setTiles}
           pins={pins}
+          ghosts={ghosts}
+          onGhostClick={setSelected}
         />
         {shownYear !== null && (
           <div
@@ -198,6 +237,9 @@ export function GhostLotApp() {
             aria-hidden="true"
             className="ghost-fog pointer-events-none absolute inset-0"
           />
+        )}
+        {ghosts && selectedUse && (
+          <GhostCard use={selectedUse} onClose={() => setSelected(null)} />
         )}
         {map && mode === "swipe" && shownYear !== null && (
           <SwipeCompare

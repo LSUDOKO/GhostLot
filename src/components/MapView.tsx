@@ -6,6 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { LonLat } from "@/core/geo";
 import { loadMapLibre } from "./maplibre";
 import { maskedTileUrl, registerMaskedSheet } from "./masked-tiles";
+import type { ghostBuildings } from "@/core/extrude";
 
 export type Overlay = {
   id: string;
@@ -29,8 +30,16 @@ type Props = {
   onOverlayStatus?: (status: "loading" | "loaded") => void;
   /** EPA record pins (exact locations only). The sidebar list is the accessible equivalent. */
   pins?: Pin[];
+  /** F6 ghost buildings (fill-extrusion). Null hides them. */
+  ghosts?: GhostCollection | null;
+  onGhostClick?: (index: number) => void;
   className?: string;
 };
+
+type GhostCollection = ReturnType<typeof ghostBuildings>;
+const GHOSTS = "ghosts";
+const GHOST_LAYERS = ["ghosts-base", "ghosts-hazard"] as const;
+const EMPTY = { type: "FeatureCollection" as const, features: [] };
 
 export type Pin = { id: string; lon: number; lat: number; label: string };
 
@@ -55,6 +64,8 @@ export function MapView({
   onMapReady,
   onOverlayStatus,
   pins = [],
+  ghosts = null,
+  onGhostClick,
   className,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -69,6 +80,8 @@ export function MapView({
     onMapReady,
     onOverlayStatus,
     pins,
+    ghosts,
+    onGhostClick,
   });
   useEffect(() => {
     latest.current = {
@@ -79,6 +92,8 @@ export function MapView({
       onMapReady,
       onOverlayStatus,
       pins,
+      ghosts,
+      onGhostClick,
     };
   });
 
@@ -116,6 +131,32 @@ export function MapView({
             "circle-stroke-width": 2,
           },
         });
+        // Ghost buildings sit above the old map and below the EPA pins.
+        map.addSource(GHOSTS, { type: "geojson", data: l.ghosts ?? EMPTY });
+        for (const id of GHOST_LAYERS) {
+          map.addLayer(
+            {
+              id,
+              type: "fill-extrusion",
+              source: GHOSTS,
+              filter: ["==", ["get", "hazard"], id === "ghosts-hazard"],
+              layout: { visibility: l.ghosts ? "visible" : "none" },
+              paint: {
+                "fill-extrusion-color": ["get", "color"],
+                "fill-extrusion-height": ["get", "height"],
+                "fill-extrusion-base": 0,
+                "fill-extrusion-opacity": id === "ghosts-hazard" ? 0.8 : 0.5,
+              },
+            },
+            PINS,
+          );
+          map.on("click", id, (e) => {
+            const idx = e.features?.[0]?.properties?.index;
+            if (typeof idx === "number") latest.current.onGhostClick?.(idx);
+          });
+          map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
+          map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
+        }
         syncOverlays(map, l.overlays, shownSet, l.overlayAttribution, l.sepia);
         if (l.overlays.some((o) => o.opacity > 0)) l.onOverlayStatus?.("loading");
         l.onMapReady?.(map);
@@ -155,6 +196,37 @@ export function MapView({
     if (src && "setData" in src)
       (src as { setData: (d: unknown) => void }).setData(pinsGeoJson(pins));
   }, [pins]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    const src = map.getSource(GHOSTS);
+    if (src && "setData" in src)
+      (src as { setData: (d: unknown) => void }).setData(ghosts ?? EMPTY);
+    for (const id of GHOST_LAYERS)
+      if (map.getLayer(id))
+        map.setLayoutProperty(id, "visibility", ghosts ? "visible" : "none");
+    const pitch = ghosts ? 60 : 0;
+    if (map.getPitch() !== pitch) {
+      if (prefersReducedMotion()) map.jumpTo({ pitch });
+      else map.easeTo({ pitch, duration: 800 });
+    }
+    // Slow pulse on hazard buildings; none under reduced motion.
+    if (!ghosts || prefersReducedMotion()) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      if (map.getLayer("ghosts-hazard"))
+        map.setPaintProperty(
+          "ghosts-hazard",
+          "fill-extrusion-opacity",
+          0.6 + 0.25 * Math.sin(((t - t0) / 1600) * Math.PI),
+        );
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ghosts]);
 
   return (
     <div
@@ -212,7 +284,11 @@ function syncOverlays(
             "raster-fade-duration": fade,
           },
         },
-        map.getLayer(PINS) ? PINS : undefined,
+        map.getLayer(GHOST_LAYERS[0])
+          ? GHOST_LAYERS[0]
+          : map.getLayer(PINS)
+            ? PINS
+            : undefined,
       );
       shown.add(o.id);
     }
