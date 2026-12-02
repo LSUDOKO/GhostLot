@@ -19,7 +19,15 @@ test("F7: sweep the area in view, rank places with sources, export CSV", async (
   await page.getByRole("button", { name: "Sweep the area in view" }).click();
   const section = page.getByRole("region", { name: "Haunted schools and playgrounds" });
   // Overpass (public instance) can take ~40 s to answer.
-  await expect(section.getByText(/places? found/)).toBeVisible({ timeout: 100_000 });
+  const found = section.getByText(/places? found/);
+  const busy = section.getByText(/busy right now/);
+  await expect(found.or(busy)).toBeVisible({ timeout: 100_000 });
+  // The public Overpass instance has outages (HTTP 502 in CI on 2026-12-02). Then the
+  // outage message is the behaviour under test and the rest is skipped, not passed.
+  test.skip(
+    await busy.isVisible(),
+    "OpenStreetMap Overpass was unavailable; the app showed its busy message.",
+  );
 
   const items = section
     .getByRole("list", { name: "Sweep results" })

@@ -16,6 +16,9 @@ Format: date, feature, failing input (fast-check counterexample), cause, fix.
 
 - 2026-12-02, F7, `rankPlaces` stable-order property. Counterexample: two rows for `osm:node/5` that differ only in `covered`. Cause: no tie-break on coverage, and the generator allowed duplicate places that a real sweep never produces. Fix: covered places sort first on ties; the generator now gives one row per place, matching `placesIn`.
 
+- 2026-12-02, F8, `normalizeDeg` property. Counterexample: heading `-5e-324`. Cause: `-5e-324 % 360` is a tiny negative, and adding 360 rounds to exactly 360, outside [0, 360). Fix: wrap twice and map 360 to 0.
+- 2026-12-02, merge chain: CI runs properties at 500 runs and found an F3 bug that 200 local runs missed (an evidence region 40 px past the image edge when a model box lies off the image). Fixed with clamping and skipping; then a squash-merge pitfall: merging squashed `main` into the next stacked branch with `-X ours` resolved `reading.ts` to the branch's old version and silently dropped the fix from `main` (#26). Fixed by cherry-picking the fix onto every remaining branch before merging.
+
 ## Findings while building
 
 - 2026-12-02, F1: the OIM catalogue API needs a key, but each public map page (`/map/<volume>`) embeds every georeferenced layer with its TileJSON, bounds and ground control points. `scripts/build-sheet-index.mjs` reads that public data. The page also embeds OIM's own API key; GhostLot does not use it.
@@ -66,6 +69,7 @@ None yet.
 - F6: `.kiro/specs/f06-ghost-buildings/`.
 - F7: `.kiro/specs/f07-area-sweep/`.
 - F10: `.kiro/specs/f10-caretaker/`.
+- F8, F9: `.kiro/specs/f08-ghost-lens/`, `.kiro/specs/f09-vr-walk/`.
 
 ## Powers, skills, MCP servers used
 
