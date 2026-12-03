@@ -1,28 +1,79 @@
 @import "tailwindcss";
 
-:root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-}
-
+/*
+ * "Haunted insurance atlas": ink, aged paper and the Sanborn legend colours.
+ * The zinc scale is remapped to warm ink/paper tones, so every existing
+ * zinc-* class picks up the theme; amber stays the lantern accent.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--ink);
+  --color-foreground: var(--paper);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fell);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --color-zinc-50: #fbf7ee;
+  --color-zinc-100: #efe6d2;
+  --color-zinc-200: #e2d7c0;
+  --color-zinc-300: #cdc1a8;
+  --color-zinc-400: #ab9f88;
+  --color-zinc-500: #827763;
+  --color-zinc-600: #5a5144;
+  --color-zinc-700: #3b342c;
+  --color-zinc-800: #2a241f;
+  --color-zinc-900: #1d1916;
+  --color-zinc-950: #14110f;
+
+  --color-ink: #14110f;
+  --color-paper: #efe6d2;
+  --color-lamp: #e8c66a;
+  --color-brick: #d98c8c;
+  --color-stone: #7fa7c9;
+  --color-hazard: #f08a7e;
+}
+
+:root {
+  --ink: #14110f;
+  --paper: #efe6d2;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Film grain over the whole page: one inline SVG noise tile, no image request. */
+body::after {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  /* A ledger card: dark paper with a hairline rule and an inner glow. */
+  .panel {
+    @apply relative flex flex-col gap-3 rounded-xl border border-zinc-700/80 bg-zinc-900/70 p-5 shadow-[inset_0_1px_0_rgba(239,230,210,0.05),0_12px_32px_-18px_rgba(0,0,0,0.9)];
+  }
+  .panel > h2 {
+    @apply font-display text-2xl leading-tight text-zinc-50;
+  }
+  .eyebrow {
+    @apply font-mono text-[0.7rem] tracking-[0.2em] text-amber-200 uppercase;
+  }
+  .btn-lamp {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-amber-300 px-4 py-2 font-semibold text-zinc-950 shadow-[0_0_24px_-6px_rgba(232,198,106,0.7)] transition hover:bg-amber-200 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300/70 px-3 py-1.5 text-sm text-amber-100 transition hover:bg-amber-300/10 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60;
+  }
 }
 
 /* F2: short fog wash when the edition changes. Skipped under reduced motion. */
@@ -40,13 +91,108 @@ body {
 .ghost-fog {
   opacity: 0;
   background:
-    radial-gradient(ellipse at 30% 40%, rgba(226, 232, 240, 0.55), transparent 60%),
-    radial-gradient(ellipse at 70% 60%, rgba(253, 230, 138, 0.35), transparent 55%);
+    radial-gradient(ellipse at 30% 40%, rgba(239, 230, 210, 0.55), transparent 60%),
+    radial-gradient(ellipse at 70% 60%, rgba(232, 198, 106, 0.35), transparent 55%);
   animation: ghost-fog 900ms ease-out;
 }
+
+/* Slow drifting fog band on the landing hero. */
+@keyframes fog-drift {
+  from {
+    transform: translateX(-6%);
+  }
+  to {
+    transform: translateX(6%);
+  }
+}
+.fog-drift {
+  animation: fog-drift 18s ease-in-out infinite alternate;
+}
+
+/* Lantern pin on the lot. */
+@keyframes lantern-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.lot-pin {
+  position: relative;
+  /* Decorative: clicks pass through to the ghost building under the lot. */
+  pointer-events: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff6d8 0%, #e8c66a 55%, #b8862f 100%);
+  box-shadow:
+    0 0 0 2px #14110f,
+    0 0 18px 4px rgba(232, 198, 106, 0.75);
+}
+.lot-pin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid rgba(232, 198, 106, 0.8);
+  animation: lantern-pulse 2.2s ease-out infinite;
+}
+
+/* The Caretaker's lantern flickers; brighter while speaking. */
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  45% {
+    opacity: 0.6;
+  }
+  70% {
+    opacity: 0.9;
+  }
+}
+.lantern-glow {
+  animation: flicker 2.6s ease-in-out infinite;
+}
+.lantern-glow[data-speaking="true"] {
+  animation-duration: 0.9s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ghost-fog {
     animation: none;
+    display: none;
+  }
+  .fog-drift,
+  .lantern-glow,
+  .rise,
+  .lot-pin::after {
+    animation: none;
+  }
+}
+
+@media print {
+  body::after {
     display: none;
   }
 }
