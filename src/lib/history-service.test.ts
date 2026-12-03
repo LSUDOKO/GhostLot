@@ -21,6 +21,19 @@ describe("bedrockEnv", () => {
       }),
     ).toMatchObject({ region: "us-east-1", modelId: "m" });
   });
+
+  it("prefers GHOSTLOT_AWS_* (hosts like Vercel reserve AWS_*)", () => {
+    const env = {
+      BEDROCK_MODEL_ID: "m",
+      AWS_REGION: "ap-south-1",
+      AWS_ACCESS_KEY_ID: "plain",
+      AWS_SECRET_ACCESS_KEY: "plain",
+      GHOSTLOT_AWS_REGION: "us-east-1",
+      GHOSTLOT_AWS_ACCESS_KEY_ID: "app",
+      GHOSTLOT_AWS_SECRET_ACCESS_KEY: "app",
+    };
+    expect(bedrockEnv(env)).toMatchObject({ region: "us-east-1", accessKeyId: "app" });
+  });
 });
 
 describe("lotCrop (real Columbus sheets)", () => {

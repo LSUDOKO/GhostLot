@@ -29,16 +29,24 @@ type BedrockEnv = {
 export function bedrockEnv(
   env: Record<string, string | undefined> = process.env,
 ): BedrockEnv | null {
-  const { AWS_REGION, BEDROCK_MODEL_ID, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY } = env;
-  if (!AWS_REGION || !BEDROCK_MODEL_ID || !AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY)
-    return null;
-  return {
-    region: AWS_REGION,
-    modelId: BEDROCK_MODEL_ID,
-    accessKeyId: AWS_ACCESS_KEY_ID,
-    secretAccessKey: AWS_SECRET_ACCESS_KEY,
-    sessionToken: env.AWS_SESSION_TOKEN || undefined,
-  };
+  const aws = awsEnv(env);
+  const modelId = env.BEDROCK_MODEL_ID;
+  return aws && modelId ? { ...aws, modelId } : null;
+}
+
+/**
+ * AWS credentials for Bedrock and Polly. Hosts such as Vercel reserve the
+ * AWS_* names, so GHOSTLOT_AWS_* wins when set; plain AWS_* works locally.
+ */
+export function awsEnv(
+  env: Record<string, string | undefined> = process.env,
+): Omit<BedrockEnv, "modelId"> | null {
+  const v = (k: string) => env[`GHOSTLOT_${k}`] || env[k] || undefined;
+  const region = v("AWS_REGION");
+  const accessKeyId = v("AWS_ACCESS_KEY_ID");
+  const secretAccessKey = v("AWS_SECRET_ACCESS_KEY");
+  if (!region || !accessKeyId || !secretAccessKey) return null;
+  return { region, accessKeyId, secretAccessKey, sessionToken: v("AWS_SESSION_TOKEN") };
 }
 
 export function isBedrockConfigured(): boolean {

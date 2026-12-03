@@ -3,7 +3,9 @@
     "github": {
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-github"],
-      "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}" },
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      },
       "disabled": false
     },
     "fetch": {
@@ -19,7 +21,17 @@
     "aws-docs": {
       "command": "uvx",
       "args": ["awslabs.aws-documentation-mcp-server@latest"],
-      "env": { "FASTMCP_LOG_LEVEL": "ERROR" },
+      "env": {
+        "FASTMCP_LOG_LEVEL": "ERROR"
+      },
+      "disabled": false
+    },
+    "ghostlot": {
+      "command": "node",
+      "args": ["--experimental-strip-types", "--no-warnings", "mcp/src/server.ts"],
+      "env": {
+        "GHOSTLOT_API_URL": "http://localhost:3000"
+      },
       "disabled": false
     }
   }

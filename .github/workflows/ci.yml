@@ -29,6 +29,8 @@ jobs:
         run: npm test
         env:
           FC_RUNS: 500
+          # Live upstream checks run in the live-upstreams job, not here.
+          GHOSTLOT_OFFLINE: "1"
       - run: npm run build
 
   e2e:
@@ -66,3 +68,17 @@ jobs:
       - run: npm run typecheck
       - name: MCP handshake and tool list
         run: npm test
+
+  # Real EPA (and other live) tests. Upstream outages must not block merges,
+  # so this job reports but never fails the run.
+  live-upstreams:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run src/lib/epa.test.ts

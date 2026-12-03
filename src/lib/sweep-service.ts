@@ -18,6 +18,11 @@ export const PLACE_EPA_RADIUS_M = 400;
 export const MAX_PLACES = 40;
 /** Model calls one sweep may make (cache hits are free). */
 export const SWEEP_MODEL_CALLS = 60;
+/**
+ * No new model calls after this long, so a sweep ends inside the 300 s function
+ * limit. Places left unread show "not read"; their crops are cached for the next run.
+ */
+export const SWEEP_MODEL_MS = 200_000;
 
 export class SweepTooLargeError extends Error {}
 
@@ -37,7 +42,7 @@ export async function sweep(bbox: Bounds): Promise<SweepResult> {
   const places = placesIn(found, bbox).slice(0, MAX_PLACES);
   const epa = await epaForBox(bbox);
   let aiConfigured = false;
-  const budget = { left: SWEEP_MODEL_CALLS };
+  const budget = { left: SWEEP_MODEL_CALLS, until: Date.now() + SWEEP_MODEL_MS };
   const rows: SweepRow[] = [];
   // Sequential: respects LoC and Bedrock rate limits; results are cached per crop.
   for (const place of places) {
