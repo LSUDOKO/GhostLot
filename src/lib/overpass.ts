@@ -38,10 +38,12 @@ export async function sensitivePlaces(
 ): Promise<Place[]> {
   const bb = `${s},${w},${n},${e}`;
   const query = `[out:json][timeout:25];(nwr["amenity"~"^(school|kindergarten|childcare)$"](${bb});nwr["leisure"~"^(playground|park)$"](${bb}););out center tags ${limit};`;
+  const started = Date.now();
   const load = (url: string) =>
     fetchJson("overpass", url, Response, {
-      // The public instance queues requests; 37-39 s answers were measured on 2026-12-02.
-      timeoutMs: 60_000,
+      // Public instances queue requests; 37-39 s answers were measured on 2026-12-02.
+      // All instances together get at most 90 s, so a sweep never hangs.
+      timeoutMs: Math.max(5_000, 90_000 - (Date.now() - started)),
       init: {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -54,11 +56,11 @@ export async function sensitivePlaces(
       d = await load(url);
       break;
     } catch (e) {
-      // Busy (5xx or 429): try the next instance. Timeouts and bad requests are
-      // not retried (a sweep must not hang for minutes).
-      const busy =
-        e instanceof UpstreamError && (e.status === 429 || (e.status ?? 0) >= 500);
-      if (!busy || i === OVERPASS.length - 1) throw e;
+      // Busy, blocked or not JSON: try the next instance while time is left.
+      if (i === OVERPASS.length - 1 || Date.now() - started > 80_000) throw e;
+      console.warn(
+        `[overpass] ${new URL(url).host}: ${e instanceof Error ? e.message : e}`,
+      );
     }
   }
   if (!d) throw new UpstreamError("overpass", "no instance answered");
