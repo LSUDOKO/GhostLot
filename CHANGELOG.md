@@ -4,6 +4,15 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Design
+
+- "Haunted insurance atlas" redesign: ink and aged-paper palette, IM Fell English display face, lantern-amber accents, film grain and fog (off under reduced motion).
+- New landing page with one-click Columbus example addresses; results sidebar with section nav and the Haunting Score first, shown with a gauge.
+- Lot pin, "The block in 1921" stamp and vignette on the map; on phones the map sits above the results.
+- Lantern-lit portrait for the Caretaker, picture cards for AR and VR, and a brighter 3D preview with a survey grid.
+- Logo, SVG favicon and an Open Graph image. Atmosphere art in `public/art` is AI-generated, not a record of any place.
+- Fix: the map resizes before flying to an address, so the lot lands centred and ghost buildings are clickable.
+
 ### Launch
 
 - Deployed on Vercel: https://ghostlot-nu.vercel.app (functions in `iad1`). AWS access through IAM user `ghostlot-app` limited to `bedrock:InvokeModel` (Anthropic models) and `polly:SynthesizeSpeech`; secrets live in Doppler (`ghostlot`) and Vercel, read as `GHOSTLOT_AWS_*` because Vercel reserves `AWS_*`.
