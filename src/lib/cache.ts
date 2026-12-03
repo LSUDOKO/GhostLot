@@ -14,7 +14,8 @@ import type { z } from "zod";
 const dir = () =>
   process.env.GHOSTLOT_CACHE_DIR || path.join(process.cwd(), ".cache", "ghostlot");
 
-const blobStore = () => !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+const blobStore = () =>
+  !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 
 function nameFor(ns: string, key: string) {
   const h = createHash("sha256").update(key).digest("hex").slice(0, 32);

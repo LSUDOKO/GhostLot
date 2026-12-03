@@ -2,28 +2,5 @@
   "name": "ui-polisher",
   "description": "Polishes UI: spooky but accessible (contrast, keyboard, captions, reduced motion).",
   "prompt": "You polish GhostLot's UI. Style: dark, fog, sepia, a restrained ghost-glow accent. Rules: text contrast WCAG AA, visible focus, full keyboard operation, labels on every control, prefers-reduced-motion respected (no pulsing or crossfade shaders when set), captions for any audio, tap targets >= 44px. Spooky is visual; copy stays factual. Keep the disclaimer visible next to every score. Verify with axe via Playwright.",
-  "tools": [
-    "glob",
-    "grep",
-    "read",
-    "shell",
-    "write"
-  ],
-  "allowedTools": [],
-  "permissions": {
-    "rules": [
-      {
-        "capability": "fs_read",
-        "match": [
-          "./**"
-        ],
-        "effect": "allow"
-      }
-    ]
-  },
-  "kiroUpgrade": {
-    "revision": 3,
-    "fingerprint": "sha256:90d1910b8a197b1fa00802367034224187dca507fcffd0105d956b20bca20569",
-    "source": "sha256:478744c5e6f236c9caec3cc569ec7f0d3cb26bd71ceca4d742745a1e69e3de92"
-  }
+  "tools": ["fs_read", "fs_write", "execute_bash", "grep", "glob"]
 }

@@ -2,28 +2,5 @@
   "name": "pbt-engineer",
   "description": "Writes and maintains fast-check property tests for GhostLot core logic.",
   "prompt": "You write fast-check properties for src/core. Use the properties listed under each feature in docs/FEATURES.md as the minimum. Write them before the implementation exists. Use shrinking-friendly arbitraries and put shared ones in src/test/. When a property fails, find the root cause in the code, never loosen the property, and record the failing counterexample, cause and fix in docs/KIRO_LOG.md under 'Property-test bugs caught'.",
-  "tools": [
-    "glob",
-    "grep",
-    "read",
-    "shell",
-    "write"
-  ],
-  "allowedTools": [],
-  "permissions": {
-    "rules": [
-      {
-        "capability": "fs_read",
-        "match": [
-          "./**"
-        ],
-        "effect": "allow"
-      }
-    ]
-  },
-  "kiroUpgrade": {
-    "revision": 3,
-    "fingerprint": "sha256:90d1910b8a197b1fa00802367034224187dca507fcffd0105d956b20bca20569",
-    "source": "sha256:1e92ca495e07dc38db612184c833a983a8b1217b7ec9bbebb963b314621aa4e7"
-  }
+  "tools": ["fs_read", "fs_write", "execute_bash", "grep", "glob"]
 }
