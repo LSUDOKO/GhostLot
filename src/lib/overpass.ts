@@ -9,8 +9,8 @@ import { fetchJson, UpstreamError } from "./http";
  */
 const OVERPASS = [
   "https://overpass-api.de/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
-  "https://overpass.kumi.systems/api/interpreter",
 ];
 
 const Element = z.object({
