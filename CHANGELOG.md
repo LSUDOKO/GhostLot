@@ -4,6 +4,16 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Launch
+
+- Deployed on Vercel: https://ghostlot-nu.vercel.app (functions in `iad1`). AWS access through IAM user `ghostlot-app` limited to `bedrock:InvokeModel` (Anthropic models) and `polly:SynthesizeSpeech`; secrets live in Doppler (`ghostlot`) and Vercel, read as `GHOSTLOT_AWS_*` because Vercel reserves `AWS_*`.
+- Model readings are cached in a private Vercel Blob store when one is connected; the file cache stays for local runs.
+- F10 speaks with Amazon Polly (`POST /api/v1/voice`: plain text up to 600 characters, rate-limited, `POLLY_DAILY_CHARS` budget), falling back to the browser's voice.
+- Area sweeps stop new model calls after 200 s so they end inside the 300 s function limit.
+- Overpass alternates between overpass-api.de and maps.mail.ru with backoff while the main instance answers 502/504.
+- CI runs unit tests offline; live EPA checks run in a separate job that cannot fail the build.
+- `ghostlot-mcp` registered in `.kiro/settings/mcp.json` against production; Night Shift schedules registered with `crew/install.sh`.
+
 ### Changed
 
 - Dependencies: react and react-dom 19.3.1 (together), eslint 10, GitHub Actions checkout/setup-node/upload-artifact v7. Dependabot now groups React packages, watches `mcp/`, and skips majors of `@types/node` (runtime is Node 22) and `typescript` (typescript-eslint does not support TypeScript 7 yet).
