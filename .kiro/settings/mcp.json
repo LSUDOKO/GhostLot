@@ -30,7 +30,7 @@
       "command": "node",
       "args": ["--experimental-strip-types", "--no-warnings", "mcp/src/server.ts"],
       "env": {
-        "GHOSTLOT_API_URL": "http://localhost:3000"
+        "GHOSTLOT_API_URL": "https://ghostlot-nu.vercel.app"
       },
       "disabled": false
     }

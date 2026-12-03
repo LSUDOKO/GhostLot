@@ -3,7 +3,15 @@ import type { Bounds } from "@/core/geo";
 import type { Place, PlaceKind } from "@/core/sweep";
 import { fetchJson, UpstreamError } from "./http";
 
-const OVERPASS = "https://overpass-api.de/api/interpreter";
+/**
+ * Public Overpass instances, tried in order. The main one often answers 502/504
+ * when busy (seen on 2026-12-03 from Vercel), so a busy answer moves to the next.
+ */
+const OVERPASS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+];
 
 const Element = z.object({
   type: z.enum(["node", "way", "relation"]),
@@ -30,8 +38,8 @@ export async function sensitivePlaces(
 ): Promise<Place[]> {
   const bb = `${s},${w},${n},${e}`;
   const query = `[out:json][timeout:25];(nwr["amenity"~"^(school|kindergarten|childcare)$"](${bb});nwr["leisure"~"^(playground|park)$"](${bb}););out center tags ${limit};`;
-  const load = () =>
-    fetchJson("overpass", OVERPASS, Response, {
+  const load = (url: string) =>
+    fetchJson("overpass", url, Response, {
       // The public instance queues requests; 37-39 s answers were measured on 2026-12-02.
       timeoutMs: 60_000,
       init: {
@@ -40,17 +48,20 @@ export async function sensitivePlaces(
         body: new URLSearchParams({ data: query }).toString(),
       },
     });
-  let d: z.infer<typeof Response>;
-  try {
-    d = await load();
-  } catch (e) {
-    // The public Overpass instance answers 502/504 when busy: wait, retry once.
-    // Timeouts are not retried (a sweep must not hang for minutes).
-    if (!(e instanceof UpstreamError) || e.status === undefined || e.status < 500)
-      throw e;
-    await new Promise((r) => setTimeout(r, 2000));
-    d = await load();
+  let d: z.infer<typeof Response> | undefined;
+  for (const [i, url] of OVERPASS.entries()) {
+    try {
+      d = await load(url);
+      break;
+    } catch (e) {
+      // Busy (5xx or 429): try the next instance. Timeouts and bad requests are
+      // not retried (a sweep must not hang for minutes).
+      const busy =
+        e instanceof UpstreamError && (e.status === 429 || (e.status ?? 0) >= 500);
+      if (!busy || i === OVERPASS.length - 1) throw e;
+    }
   }
+  if (!d) throw new UpstreamError("overpass", "no instance answered");
   const out: Place[] = [];
   for (const el of d.elements) {
     const kind = kindOf(el.tags);
