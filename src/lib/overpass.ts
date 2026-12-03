@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Bounds } from "@/core/geo";
 import type { Place, PlaceKind } from "@/core/sweep";
-import { fetchJson, UpstreamError } from "./http";
+import { fetchJson } from "./http";
 
 /**
  * Public Overpass instances, tried in order. The main one often answers 502/504
@@ -10,7 +10,6 @@ import { fetchJson, UpstreamError } from "./http";
 const OVERPASS = [
   "https://overpass-api.de/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter",
 ];
 
 const Element = z.object({
@@ -51,19 +50,20 @@ export async function sensitivePlaces(
       },
     });
   let d: z.infer<typeof Response> | undefined;
-  for (const [i, url] of OVERPASS.entries()) {
+  // Busy instances answer 502/504 in under a second and often succeed on a later
+  // try, so cycle through them with a short pause until 80 s have passed.
+  for (let i = 0; !d; i++) {
+    const url = OVERPASS[i % OVERPASS.length];
     try {
       d = await load(url);
-      break;
     } catch (e) {
-      // Busy, blocked or not JSON: try the next instance while time is left.
-      if (i === OVERPASS.length - 1 || Date.now() - started > 80_000) throw e;
+      if (Date.now() - started > 80_000) throw e;
       console.warn(
         `[overpass] ${new URL(url).host}: ${e instanceof Error ? e.message : e}`,
       );
+      await new Promise((r) => setTimeout(r, 3_000));
     }
   }
-  if (!d) throw new UpstreamError("overpass", "no instance answered");
   const out: Place[] = [];
   for (const el of d.elements) {
     const kind = kindOf(el.tags);
