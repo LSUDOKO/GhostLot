@@ -84,13 +84,8 @@ export function SweepPanel({
   };
 
   return (
-    <section
-      aria-labelledby="sweep-h"
-      className="flex flex-col gap-3 rounded border border-zinc-700 p-4"
-    >
-      <h2 id="sweep-h" className="text-lg font-semibold text-zinc-100">
-        Haunted schools and playgrounds
-      </h2>
+    <section id="sweep" aria-labelledby="sweep-h" className="panel scroll-mt-24">
+      <h2 id="sweep-h">Haunted schools and playgrounds</h2>
       <p className="text-sm text-zinc-300">
         Check every school, daycare, playground and park in the map view (up to {MAX_KM2}{" "}
         km²) against the old maps and EPA records.
@@ -99,7 +94,7 @@ export function SweepPanel({
         type="button"
         onClick={run}
         disabled={!map || state.s === "loading"}
-        className="self-start rounded bg-amber-300 px-3 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-200 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60"
+        className="btn-lamp self-start text-sm"
       >
         {state.s === "loading" ? "Sweeping…" : "Sweep the area in view"}
       </button>
@@ -142,7 +137,10 @@ function SweepResults({ data, onCsv }: { data: SweepResponse; onCsv: () => void 
       )}
       <ol aria-label="Sweep results" className="flex flex-col gap-2">
         {data.rows.map((r) => (
-          <li key={r.place.id} className="rounded bg-zinc-900 p-2 text-sm">
+          <li
+            key={r.place.id}
+            className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 text-sm"
+          >
             <span className="block font-medium text-zinc-100">
               {r.place.name ?? `Unnamed ${PLACE_KIND_LABEL[r.place.kind].toLowerCase()}`}
             </span>
@@ -173,18 +171,10 @@ function SweepResults({ data, onCsv }: { data: SweepResponse; onCsv: () => void 
         ))}
       </ol>
       <div className="flex gap-2 print:hidden">
-        <button
-          type="button"
-          onClick={onCsv}
-          className="rounded border border-amber-300 px-3 py-1 text-sm text-amber-100 hover:bg-zinc-800 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300"
-        >
+        <button type="button" onClick={onCsv} className="btn-ghost">
           Export CSV
         </button>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="rounded border border-amber-300 px-3 py-1 text-sm text-amber-100 hover:bg-zinc-800 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300"
-        >
+        <button type="button" onClick={() => window.print()} className="btn-ghost">
           Print or save as PDF
         </button>
       </div>

@@ -20,6 +20,8 @@ export type Overlay = {
 
 type Props = {
   center: LonLat | null;
+  /** The searched lot: a lantern pin. */
+  lot?: LonLat | null;
   overlays?: Overlay[];
   /** Index attribution shown when overlays are visible. */
   overlayAttribution?: string;
@@ -63,6 +65,7 @@ export function prefersReducedMotion(): boolean {
 /** MapLibre map: OpenFreeMap basemap plus georeferenced Sanborn raster overlays. */
 export function MapView({
   center,
+  lot = null,
   overlays = [],
   overlayAttribution,
   sepia = true,
@@ -76,6 +79,7 @@ export function MapView({
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
+  const markerRef = useRef<{ remove: () => void } | null>(null);
   const readyRef = useRef(false);
   const shown = useRef(new Set<string>());
   const latest = useRef({
@@ -134,8 +138,8 @@ export function MapView({
           source: PINS,
           paint: {
             "circle-radius": 7,
-            "circle-color": "#fb7185",
-            "circle-stroke-color": "#0a0a0a",
+            "circle-color": "#f08a7e",
+            "circle-stroke-color": "#14110f",
             "circle-stroke-width": 2,
           },
         });
@@ -164,10 +168,10 @@ export function MapView({
               "circle-color": [
                 "case",
                 ["==", ["get", "score"], -1],
-                "#a1a1aa",
-                "#fcd34d",
+                "#ab9f88",
+                "#e8c66a",
               ],
-              "circle-stroke-color": "#0a0a0a",
+              "circle-stroke-color": "#14110f",
               "circle-stroke-width": 2,
             },
           },
@@ -215,6 +219,9 @@ export function MapView({
 
   useEffect(() => {
     if (center && mapRef.current) {
+      // The layout may have just changed (the landing page gives way to the sidebar).
+      // Resize before flying: a resize mid-flight shifts where the flight lands.
+      mapRef.current.resize();
       if (prefersReducedMotion()) {
         mapRef.current.jumpTo({ center, zoom: 17.5 });
       } else {
@@ -222,6 +229,31 @@ export function MapView({
       }
     }
   }, [center]);
+
+  useEffect(() => {
+    markerRef.current?.remove();
+    markerRef.current = null;
+    if (!lot) return;
+    let cancelled = false;
+    (async () => {
+      const ml = await loadMapLibre();
+      // The map is created asynchronously; wait for it.
+      for (let i = 0; !mapRef.current && i < 50 && !cancelled; i++)
+        await new Promise((r) => setTimeout(r, 100));
+      if (cancelled || !mapRef.current) return;
+      const el = document.createElement("div");
+      el.className = "lot-pin";
+      el.setAttribute("aria-hidden", "true");
+      markerRef.current = new ml.Marker({ element: el })
+        .setLngLat(lot)
+        .addTo(mapRef.current);
+    })();
+    return () => {
+      cancelled = true;
+      markerRef.current?.remove();
+      markerRef.current = null;
+    };
+  }, [lot]);
 
   useEffect(() => {
     if (mapRef.current && readyRef.current) {

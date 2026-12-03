@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { LonLat } from "@/core/geo";
 import { HAZARD_LABELS, isHazard } from "@/core/hazard";
@@ -125,13 +126,9 @@ export function XrPanel({
   const use = selected !== null && uses ? uses[selected] : null;
 
   return (
-    <section
-      aria-labelledby="xr-h"
-      className="flex flex-col gap-3 rounded border border-zinc-700 p-4"
-    >
-      <h2 id="xr-h" className="text-lg font-semibold text-zinc-100">
-        Ghost Lens and VR
-      </h2>
+    <section id="lens" aria-labelledby="xr-h" className="panel scroll-mt-24">
+      <p className="eyebrow">Stand in the past</p>
+      <h2 id="xr-h">Ghost Lens and VR</h2>
       <p className="text-sm text-zinc-300">
         {!uses
           ? "Needs the map reading, which is not available here."
@@ -139,23 +136,42 @@ export function XrPanel({
             ? `No labelled buildings were read on the ${year} map.`
             : `Stand on the street and see the ${year} buildings through your phone, or walk the block in a headset.`}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={startAr}
-          disabled={disabled}
-          className="rounded border border-amber-300 px-3 py-1 text-sm text-amber-100 hover:bg-zinc-800 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60"
-        >
-          Ghost Lens (AR)
-        </button>
-        <button
-          type="button"
-          onClick={startVr}
-          disabled={disabled}
-          className="rounded border border-amber-300 px-3 py-1 text-sm text-amber-100 hover:bg-zinc-800 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60"
-        >
-          Walk the {year} block (VR)
-        </button>
+      <div className="grid grid-cols-2 gap-3">
+        {(
+          [
+            ["/art/ghost-lens.webp", "Ghost Lens (AR)", "Phone, on the street", startAr],
+            [
+              "/art/hero-1920-street.webp",
+              `Walk the ${year} block (VR)`,
+              "Headset or 3D preview",
+              startVr,
+            ],
+          ] as const
+        ).map(([src, label, sub, onClick]) => (
+          <div
+            key={src}
+            className="group relative overflow-hidden rounded-lg border border-zinc-700 bg-zinc-950 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-amber-300"
+          >
+            <Image
+              src={src}
+              alt=""
+              width={320}
+              height={180}
+              className="aspect-video w-full object-cover opacity-80 transition group-hover:opacity-100"
+            />
+            <div className="flex flex-col gap-0.5 p-2.5">
+              <button
+                type="button"
+                onClick={onClick}
+                disabled={disabled}
+                className="text-left text-sm font-semibold text-amber-100 after:absolute after:inset-0 focus:outline-none disabled:opacity-60"
+              >
+                {label}
+              </button>
+              <span className="text-xs text-zinc-400">{sub}</span>
+            </div>
+          </div>
+        ))}
       </div>
       {support && !disabled && (
         <p className="text-xs text-zinc-400">
@@ -175,7 +191,7 @@ export function XrPanel({
           role="dialog"
           aria-modal="true"
           aria-label={mode === "ar" ? "Ghost Lens" : `The ${year} block in 3D`}
-          className="fixed inset-0 z-50 flex flex-col bg-zinc-950/95"
+          className="fixed inset-0 z-[70] flex flex-col bg-zinc-950"
           onKeyDown={(e) => e.key === "Escape" && close()}
         >
           <div className="relative min-h-0 flex-1">
@@ -195,7 +211,7 @@ export function XrPanel({
               }}
             />
             {use && (
-              <div className="absolute bottom-3 left-3 flex w-72 flex-col gap-1 rounded border border-zinc-600 bg-zinc-950/95 p-3 text-sm">
+              <div className="absolute bottom-3 left-3 flex w-72 flex-col gap-1 rounded-xl border border-amber-300/30 bg-zinc-950/95 p-3 text-sm shadow-[0_0_40px_-12px_rgba(232,198,106,0.5)] backdrop-blur">
                 <p className="font-mono text-zinc-50">
                   “{use.label}”, {use.year}
                 </p>
@@ -238,7 +254,7 @@ export function XrPanel({
                 key={label}
                 type="button"
                 onClick={() => move(de, dn, dh)}
-                className="rounded border border-zinc-500 px-2 py-1 hover:bg-zinc-800 focus:outline-2 focus:outline-amber-300"
+                className="rounded-lg border border-zinc-600 px-2.5 py-1 hover:border-amber-300/70 hover:bg-zinc-800 focus:outline-2 focus:outline-amber-300"
               >
                 {label}
               </button>
@@ -246,7 +262,7 @@ export function XrPanel({
             <button
               type="button"
               onClick={() => setNudge(NO_NUDGE)}
-              className="rounded border border-zinc-500 px-2 py-1 hover:bg-zinc-800 focus:outline-2 focus:outline-amber-300"
+              className="rounded-lg border border-zinc-600 px-2.5 py-1 hover:border-amber-300/70 hover:bg-zinc-800 focus:outline-2 focus:outline-amber-300"
             >
               Reset
             </button>
@@ -267,7 +283,7 @@ export function XrPanel({
               ref={closeBtn}
               type="button"
               onClick={close}
-              className="rounded bg-amber-300 px-3 py-1 font-semibold text-zinc-950 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300"
+              className="btn-lamp py-1"
             >
               Close (Esc)
             </button>
