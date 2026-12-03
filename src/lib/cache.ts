@@ -12,10 +12,13 @@ import type { z } from "zod";
  * GHOSTLOT_CACHE_DIR or .cache/ghostlot.
  */
 const dir = () =>
-  process.env.GHOSTLOT_CACHE_DIR || path.join(process.cwd(), ".cache", "ghostlot");
+  process.env.GHOSTLOT_CACHE_DIR ||
+  path.join(/* turbopackIgnore: true */ process.cwd(), ".cache", "ghostlot");
 
 const blobStore = () =>
   !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+
+const fileFor = (name: string) => path.join(dir(), name);
 
 function nameFor(ns: string, key: string) {
   const h = createHash("sha256").update(key).digest("hex").slice(0, 32);
@@ -23,7 +26,7 @@ function nameFor(ns: string, key: string) {
 }
 
 async function readRaw(name: string): Promise<string | null> {
-  if (!blobStore()) return readFile(path.join(dir(), name), "utf8");
+  if (!blobStore()) return readFile(fileFor(name), "utf8");
   const r = await get(`cache/${name}`, { access: "private" });
   if (!r || r.statusCode !== 200) return null;
   return new Response(r.stream).text();
@@ -58,7 +61,7 @@ export async function cachePut(ns: string, key: string, value: unknown): Promise
     });
     return;
   }
-  const f = path.join(dir(), name);
+  const f = fileFor(name);
   await mkdir(path.dirname(f), { recursive: true });
   const tmp = `${f}.${process.pid}.tmp`;
   await writeFile(tmp, body);

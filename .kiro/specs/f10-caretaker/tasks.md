@@ -4,4 +4,4 @@
 - [x] 2. `src/core/narration.ts`
 - [x] 3. CaretakerPanel: captions always on, browser speech, Stop
 - [x] 4. Playwright (captions match on-screen editions, no claims without a reading) and axe
-- [ ] 5. Amazon Polly voice (blocked: needs an IAM user with `polly:SynthesizeSpeech`)
+- [x] 5. Amazon Polly voice (`POST /api/v1/voice`, IAM user `ghostlot-app`; browser speech fallback)
