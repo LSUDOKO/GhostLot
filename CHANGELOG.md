@@ -2,7 +2,50 @@
 
 All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## Pull requests merged to `main`
+
+From `git log --oneline main` (dates are commit dates). Each line is one squash-merged pull request; detailed notes follow under [Unreleased].
+
+### 2026-12-04
+
+- [#47](https://github.com/LSUDOKO/GhostLot/pull/47) fix(history): evidence shows the crop the model read (`f03377d`)
+- [#46](https://github.com/LSUDOKO/GhostLot/pull/46) docs: judges' guide, brand kit, claims checked against the code (`34ef6ee`)
+- [#45](https://github.com/LSUDOKO/GhostLot/pull/45) docs: GIFs and screenshots of VR (Quest 3 emulator), website and phone (`777db43`)
+- [#44](https://github.com/LSUDOKO/GhostLot/pull/44) feat: read map crops with a vision model on Groq (`d9d426a`)
+- [#43](https://github.com/LSUDOKO/GhostLot/pull/43) feat: 20 more cities from OldInsuranceMaps (8,822 Sanborn sheets) (`84223c5`)
+- [#42](https://github.com/LSUDOKO/GhostLot/pull/42) fix(vr): don't show a block from another city for an unmapped address (`46708e5`)
+- [#41](https://github.com/LSUDOKO/GhostLot/pull/41) feat(vr): time machine that rebuilds old city blocks from Sanborn map colours (`e4c951e`)
+- [#40](https://github.com/LSUDOKO/GhostLot/pull/40) Redesign: haunted-atlas landing, results sidebar, AR/VR cards (`f937ea8`)
+- [#39](https://github.com/LSUDOKO/GhostLot/pull/39) feat: launch wiring (Vercel, Bedrock/Polly IAM, Blob cache, Overpass fallback) (`0bbadb0`)
+
+### 2026-12-02
+
+- [#38](https://github.com/LSUDOKO/GhostLot/pull/38) chore: update tailwindcss and @tailwindcss/turbopack to 4.3.5 together (`6aa020a`)
+- [#35](https://github.com/LSUDOKO/GhostLot/pull/35) chore: update dependencies and Dependabot rules (`e4f1e0e`)
+- [#34](https://github.com/LSUDOKO/GhostLot/pull/34) feat: F12 Night Shift bots for Kiro Crew (`5d4d4d4`)
+- [#33](https://github.com/LSUDOKO/GhostLot/pull/33) feat: F8 Ghost Lens AR and F9 VR walk with fallbacks (`f8d1464`)
+- [#31](https://github.com/LSUDOKO/GhostLot/pull/31) fix: address pre-merge review findings (`d57f8b5`)
+- [#30](https://github.com/LSUDOKO/GhostLot/pull/30) feat: F10 The Caretaker spoken guide with captions (`ede32ba`)
+- [#29](https://github.com/LSUDOKO/GhostLot/pull/29) feat: F7 area sweep of schools, daycares, playgrounds and parks (`e1a13ad`)
+- [#28](https://github.com/LSUDOKO/GhostLot/pull/28) feat: F6 3D ghost buildings with evidence cards (`9bae1cb`)
+- [#27](https://github.com/LSUDOKO/GhostLot/pull/27) feat: F11 ghostlot-mcp server, score API and rate limits (`9dcaaa9`)
+- [#26](https://github.com/LSUDOKO/GhostLot/pull/26) feat: F4 EPA cross-check with source links and score boost (`8a14d03`)
+- [#25](https://github.com/LSUDOKO/GhostLot/pull/25) feat: F5 Haunting Score with every factor and the disclaimer (`6093ea7`)
+- [#24](https://github.com/LSUDOKO/GhostLot/pull/24) feat: F3 map reading with Claude on Bedrock and evidence crops (`9230840`)
+- [#23](https://github.com/LSUDOKO/GhostLot/pull/23) feat: F2 old-map overlay with time slider and swipe compare (`5473553`)
+- [#22](https://github.com/LSUDOKO/GhostLot/pull/22) feat: F1 address search with sheet coverage lookup (`21531de`)
+- [#1](https://github.com/LSUDOKO/GhostLot/pull/1) chore: project foundation (`ffb9eb7`)
+
+### 2026-12-01
+
+- Initial commit (`0c890f5`, no PR)
+
 ## [Unreleased]
+
+### Docs and test script
+
+- New `SECURITY.md` (trust boundaries, SSRF review, findings), `TESTING.md`, `BUSINESS.md` and `ROADMAP.md`; `CONTRIBUTING.md` expanded.
+- Fix: `npm run test:pbt` named a vitest project that does not exist; it now runs `src/core`, `src/extract` and `src/lib/jpeg`.
 
 ### Map reading on Groq
 

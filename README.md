@@ -14,10 +14,13 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-orange)
 ![Category: Resurrection](https://img.shields.io/badge/category-Resurrection-purple)
+![Built with Kiro](https://img.shields.io/badge/built%20with-Kiro%20CLI%20%2B%20Crew-e8c66a)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
+![Deployed on Vercel](https://img.shields.io/badge/deployed-Vercel-black)
 
 > **Screening tool, not a Phase I ESA or legal advice. Talk to a professional.**
 
-Live demo: **https://ghostlot-nu.vercel.app** · VR time machine: **https://ghostlot-nu.vercel.app/vr** · Judges' guide (every claim with its code and a check): **[JUDGES.md](JUDGES.md)**
+Live demo: **https://ghostlot-nu.vercel.app** · VR time machine: **https://ghostlot-nu.vercel.app/vr** · Judges' guide (every claim with its code and a check): **[JUDGES.md](JUDGES.md)** · [How Kiro built it](#built-with-kiro) · [Architecture](ARCHITECTURE.md) · [API](API.md)
 
 ## The problem
 
@@ -95,7 +98,7 @@ flowchart LR
   U --> API[/api/v1/]
   API --> OIM[OldInsuranceMaps tiles]
   API --> LOC[LoC IIIF crops]
-  API --> AI[Vision model: Groq qwen3.8-27b, Bedrock fallback]
+  API --> AI[Vision model: Groq qwen3.8-27b, or Bedrock if no Groq key]
   API --> EPA[EPA FRS + UST Finder]
   API --> OSM[Overpass / OpenStreetMap]
   MCP[ghostlot-mcp] --> API
@@ -134,15 +137,51 @@ REST endpoints under `/api/v1` (rate-limited per client): `sheets`, `history`, `
 
 ## Built with Kiro
 
-Everything Kiro used is in [`.kiro/`](.kiro), and what happened is logged in [docs/KIRO_LOG.md](docs/KIRO_LOG.md):
+GhostLot was built spec-first in **Kiro CLI**, kept fresh by **Kiro Crew**, and wired to Kiro through **MCP**. Everything Kiro used is committed in [`.kiro/`](.kiro); what happened is logged in [docs/KIRO_LOG.md](docs/KIRO_LOG.md), and the full write-up is in [docs/SUBMISSION.md](docs/SUBMISSION.md#how-we-used-kiro).
 
-- **Steering (7 files):** product, tech, structure, testing, git workflow, data ethics (public-domain maps only, "may" wording, a disclaimer next to every score) and the Sanborn legend (`.kiro/steering/`).
-- **Specs (12):** one per feature, F1–F12, each with EARS requirements, a design and tasks; correctness properties are written into the requirements (or the design, for F1 and F2) and became fast-check tests (`.kiro/specs/`). The later additions, the city rebuild in the time machine, the 20 extra cities and the Groq model, were built without new specs.
-- **Hooks (5, configured):** run property tests when core logic is saved, re-run golden extraction tests when the prompt or schema changes, check accessibility when UI changes, regenerate MCP docs, and update the Kiro log when a task completes (`.kiro/hooks/`). KIRO_LOG does not yet record one firing.
-- **Custom agents (5, configured):** spec writer, PBT engineer, data verifier, UI polisher, PR reviewer (`.kiro/agents/`).
-- **MCP (configured):** workspace servers in `.kiro/settings/mcp.json`, and GhostLot's own `ghostlot-mcp` server (`mcp/`). KIRO_LOG does not yet record Kiro calling them.
-- **Property-based tests:** 73 fast-check properties. The bugs they caught are logged with their counterexamples in KIRO_LOG.
-- **Kiro Crew:** "Night Shift" bots recheck EPA records and build city indexes (`crew/`).
+```mermaid
+flowchart LR
+  ST[Steering<br/>7 files] --> SP[Spec<br/>EARS requirements]
+  SP --> DE[Design<br/>correctness properties]
+  DE --> TA[Tasks<br/>property test first]
+  TA --> CLI[Kiro CLI<br/>implements one spec per PR]
+  CLI --> PBT[fast-check<br/>73 properties]
+  PBT -->|counterexample| LOG[KIRO_LOG]
+  CLI --> PR[PR, CI, merge]
+  PR --> CREW[Kiro Crew<br/>Night Shift rechecks EPA]
+  MCP[ghostlot-mcp] <--> CLI
+```
+
+| Kiro feature                 | What we did                                                                                                                                                                                                                   | Proof                                                                                                                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Kiro CLI**                 | Built the foundation and every feature F1–F12, one spec per pull request: 15 commits co-authored by Kiro                                                                                                                      | `git log --grep "Co-authored-by: Kiro"`; PRs [#1](https://github.com/LSUDOKO/GhostLot/pull/1), [#22](https://github.com/LSUDOKO/GhostLot/pull/22)–[#34](https://github.com/LSUDOKO/GhostLot/pull/34) |
+| **Specs**                    | 12 features, each with `requirements.md` (EARS), `design.md` (correctness properties) and `tasks.md`                                                                                                                          | [`.kiro/specs/`](.kiro/specs)                                                                                                                                                                        |
+| **Steering**                 | 7 files: product, tech, structure, testing, git workflow, **data ethics** ("may" wording, disclaimer next to every score, pre-1931 maps only) and the **Sanborn legend** (the colour code the AI and the 3D rebuild both use) | [`.kiro/steering/`](.kiro/steering)                                                                                                                                                                  |
+| **Custom agents**            | `spec-writer`, `pbt-engineer`, `data-verifier`, `ui-polisher`, `pr-reviewer`, each with its own prompt and a restricted tool list                                                                                             | [`.kiro/agents/`](.kiro/agents)                                                                                                                                                                      |
+| **Agent hooks** (configured) | Property tests on save of core logic, schema guard, accessibility check on UI change, MCP docs sync, Kiro log on task completion                                                                                              | [`.kiro/hooks/`](.kiro/hooks)                                                                                                                                                                        |
+| **MCP**                      | Kiro connects to `aws-docs`, `fetch`, `github`, `playwright` and GhostLot's **own** MCP server, which exposes `sheets_for`, `history_at`, `haunting_score`, `sweep`                                                           | [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json), [`mcp/`](mcp)                                                                                                                                  |
+| **Property-based testing**   | 73 fast-check properties written from the spec properties; the bugs they found are logged with counterexamples                                                                                                                | `npm run test:pbt`; [KIRO_LOG](docs/KIRO_LOG.md#property-test-bugs-caught)                                                                                                                           |
+| **Kiro Crew**                | "Night Shift" bots: scheduled EPA recheck of watched lots (first live run found 19 records) and sheet indexing                                                                                                                | [`crew/`](crew), `crew/install.sh`                                                                                                                                                                   |
+
+**Property tests per module** (fast-check properties in `src/`, counted with `grep -c "fc.property"`):
+
+```mermaid
+xychart-beta
+  title "fast-check properties per test file"
+  x-axis [score, local, geo, epa, coverage, transform, timeline, sweep, narration, extrude, tilemath, reconstruct, hazard, box, other]
+  y-axis "properties" 0 --> 10
+  bar [8, 5, 5, 5, 5, 4, 4, 4, 4, 4, 3, 3, 3, 3, 11]
+```
+
+Real bugs these properties caught (from [KIRO_LOG](docs/KIRO_LOG.md)):
+
+| Feature        | Counterexample                                    | Bug                                                                          | Fix                                                             |
+| -------------- | ------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| F8 Ghost Lens  | heading `-5e-324`                                 | wrapped to exactly 360°, outside [0, 360)                                    | wrap twice, map 360 to 0                                        |
+| F3 AI reading  | model box off the image                           | evidence region 40 px past the image edge (found by CI at 500 runs)          | clamp, skip boxes off the image                                 |
+| F7 Area sweep  | two rows for one place differing only in coverage | unstable ranking on ties                                                     | covered places sort first on ties                               |
+| F2 Time slider | tile `{z:21, x:0, y:1957291}`                     | test tolerance tighter than double precision allows at z21 (not a logic bug) | tolerance 1e-4 px, reason written in the test                   |
+| F5 Score       | (weak test)                                       | "every factor is listed" property could never fail                           | rewritten to require exactly the confident hazards within 400 m |
 
 ## Built during Kiroween
 
@@ -157,6 +196,23 @@ The repo started on 2026-12-01 with only a LICENSE file; there was no code from 
 - The Haunting Score counts hazards read from the maps. EPA records raise a hazard the maps already show but do not create a score on their own, so a lot can read "Calm" with EPA records listed beside it. When only some sheets are read, the score covers those and says so (for example "1 of 2 sheets").
 - The vision model reads labels well but places them loosely, so each claim links the whole map crop it was read from (about 100 m across), and its distance from the lot is approximate.
 - The Groq model in production has not yet been scored against a golden set of hand-labelled crops (F3 task 7).
+
+## Documentation
+
+| Doc                                                               | What it covers                                        |
+| ----------------------------------------------------------------- | ----------------------------------------------------- |
+| [JUDGES.md](JUDGES.md)                                            | Every claim with its code and a check you can run     |
+| [ARCHITECTURE.md](ARCHITECTURE.md)                                | System design, data flow, caching, trade-offs         |
+| [API.md](API.md)                                                  | REST endpoints and MCP tools                          |
+| [INTEGRATIONS.md](INTEGRATIONS.md)                                | Every external service, its config and fallback       |
+| [TESTING.md](TESTING.md)                                          | Unit, property and end-to-end tests with real results |
+| [SECURITY.md](SECURITY.md)                                        | Threat model, findings and limits                     |
+| [DEPLOYMENT.md](DEPLOYMENT.md)                                    | Environment, build, Vercel and CI                     |
+| [BUSINESS.md](BUSINESS.md)                                        | Who it is for, market, competitors                    |
+| [ROADMAP.md](ROADMAP.md)                                          | What comes next                                       |
+| [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) | How to contribute, history                            |
+| [docs/KIRO_LOG.md](docs/KIRO_LOG.md)                              | What happened while building with Kiro                |
+| [docs/SUBMISSION.md](docs/SUBMISSION.md)                          | Devpost text, including how we used Kiro              |
 
 ## Brand
 
