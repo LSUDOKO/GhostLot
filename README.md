@@ -20,7 +20,7 @@
 
 > **Screening tool, not a Phase I ESA or legal advice. Talk to a professional.**
 
-Live demo: **https://ghostlot-nu.vercel.app** · VR time machine: **https://ghostlot-nu.vercel.app/vr** · Judges' guide (every claim with its code and a check): **[JUDGES.md](JUDGES.md)** · [How Kiro built it](#built-with-kiro) · [Architecture](ARCHITECTURE.md) · [API](API.md)
+Demo video (2:48): **https://youtu.be/L3-e8mfpov8** · Live demo: **https://ghostlot-nu.vercel.app** · VR time machine: **https://ghostlot-nu.vercel.app/vr** · Judges' guide (every claim with its code and a check): **[JUDGES.md](JUDGES.md)** · [How Kiro built it](#built-with-kiro) · [Architecture](ARCHITECTURE.md) · [API](API.md)
 
 ## The problem
 
@@ -32,6 +32,10 @@ Live demo: **https://ghostlot-nu.vercel.app** · VR time machine: **https://ghos
 **Resurrection.** GhostLot brings those dead paper maps back as live data. It puts the old sheet over today's street, reads its labels, scores the lot, and rebuilds the block in 3D so you can walk it in VR.
 
 ## See it working
+
+[![Watch the GhostLot demo video on YouTube](https://img.youtube.com/vi/L3-e8mfpov8/maxresdefault.jpg)](https://youtu.be/L3-e8mfpov8)
+
+**[Watch the 2:48 demo video on YouTube](https://youtu.be/L3-e8mfpov8)**
 
 All recorded from the live site with [`scripts/record-demo.mjs`](scripts/record-demo.mjs): real maps, real data, nothing mocked. The 3D cities are rebuilt from the Sanborn map colours; footprints and materials come from the map, heights, windows and lamps are estimates.
 
