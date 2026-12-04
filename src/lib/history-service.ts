@@ -145,11 +145,13 @@ export async function historyAt(point: LonLat, budget?: ModelBudget): Promise<Hi
       items: cached.output.items,
       point,
     })) {
-      const { evidenceRegion, ...rest } = u;
-      uses.push({
-        ...rest,
-        evidenceCropUrl: iiifRegionUrl(sheet.iiifInfo, evidenceRegion, 600),
-      });
+      // The evidence is the whole crop the model read, not the item's box: on live
+      // sheets the vision model reads labels well but places its boxes loosely (the
+      // 1921 High & Broad "IRON COLS." box landed on blank paper), and a crop that
+      // misses the label proves nothing. The crop always contains what was read.
+      const { evidenceRegion: _box, ...rest } = u;
+      void _box;
+      uses.push({ ...rest, evidenceCropUrl: iiifRegionUrl(sheet.iiifInfo, crop, 800) });
     }
   }
   return { point, aiConfigured: cfg !== null, readBy: cfg && aiLabel(cfg), sheets, uses };

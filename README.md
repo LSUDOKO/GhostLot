@@ -155,6 +155,7 @@ The repo started on 2026-12-01 with only a LICENSE file; there was no code from 
 - On Groq's free tier the model can loop on dense 1891 sheets and hit its token cap; those sheets show as not read.
 - Kiro Crew schedules are installed per machine (`crew/install.sh`), so they are not always running.
 - The Haunting Score counts hazards read from the maps. EPA records raise a hazard the maps already show but do not create a score on their own, so a lot can read "Calm" with EPA records listed beside it. When only some sheets are read, the score covers those and says so (for example "1 of 2 sheets").
+- The vision model reads labels well but places them loosely, so each claim links the whole map crop it was read from (about 100 m across), and its distance from the lot is approximate.
 - The Groq model in production has not yet been scored against a golden set of hand-labelled crops (F3 task 7).
 
 ## Brand
