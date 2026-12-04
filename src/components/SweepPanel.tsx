@@ -126,7 +126,7 @@ function SweepResults({ data, onCsv }: { data: SweepResponse; onCsv: () => void 
       </p>
       {!data.aiConfigured && covered > 0 && (
         <p className="text-sm text-zinc-300">
-          No scores: map reading (Claude on Amazon Bedrock) is not set up on this server.
+          No scores: map reading (an AI vision model) is not set up on this server.
         </p>
       )}
       {!data.epaAvailable && (

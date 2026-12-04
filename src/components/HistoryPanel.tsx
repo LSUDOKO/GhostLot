@@ -32,6 +32,8 @@ export type SheetReading = {
 export type HistoryResponse = {
   point: LonLat;
   aiConfigured: boolean;
+  /** e.g. "qwen3.8-27b on Groq"; absent in older responses. */
+  readBy?: string | null;
   sheets: SheetReading[];
   uses: UseItem[];
 };
@@ -97,10 +99,10 @@ function HistoryBody({ data }: { data: HistoryResponse }) {
     return (
       <>
         <p className="text-sm text-zinc-300">
-          Automatic map reading (Claude on Amazon Bedrock) is not set up on this server,
-          so GhostLot makes no claims here. These are the real map crops around the lot.
-          You can read them yourself with the legend: pink = brick, yellow = wood frame,
-          blue = stone, grey = iron.
+          Automatic map reading (an AI vision model) is not set up on this server, so
+          GhostLot makes no claims here. These are the real map crops around the lot. You
+          can read them yourself with the legend: pink = brick, yellow = wood frame, blue
+          = stone, grey = iron.
         </p>
         <CropList sheets={data.sheets} />
       </>
@@ -190,8 +192,8 @@ function HistoryBody({ data }: { data: HistoryResponse }) {
         </ul>
       )}
       <p className="text-xs text-zinc-400">
-        Read by Claude on Amazon Bedrock from Library of Congress Sanborn sheets. Old maps
-        show past use, not proof of contamination.
+        Read by {data.readBy ?? "an AI model"} from Library of Congress Sanborn sheets.
+        Old maps show past use, not proof of contamination.
       </p>
     </>
   );

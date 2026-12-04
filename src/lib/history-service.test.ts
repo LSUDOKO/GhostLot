@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bedrockEnv } from "./bedrock";
+import { aiLabel, aiModel, bedrockEnv, GROQ_DEFAULT_MODEL } from "./bedrock";
 import { historyAt, lotCrop } from "./history-service";
 import { loadSheetIndex } from "./sheet-index";
 
@@ -63,5 +63,31 @@ describe("historyAt without Bedrock", () => {
       );
       expect(s.year).toBeLessThanOrEqual(1930);
     }
+  });
+});
+
+describe("aiModel", () => {
+  const aws = {
+    AWS_REGION: "us-east-1",
+    AWS_ACCESS_KEY_ID: "a",
+    AWS_SECRET_ACCESS_KEY: "s",
+    BEDROCK_MODEL_ID: "m",
+  };
+  it("prefers Groq when GROQ_API_KEY is set, with a default vision model", () => {
+    expect(aiModel({ ...aws, GROQ_API_KEY: "k" })).toEqual({
+      provider: "groq",
+      modelId: GROQ_DEFAULT_MODEL,
+    });
+    expect(aiModel({ GROQ_API_KEY: "k", GROQ_MODEL_ID: "x/y" })?.modelId).toBe("x/y");
+  });
+  it("falls back to Bedrock, then to none", () => {
+    expect(aiModel(aws)).toEqual({ provider: "bedrock", modelId: "m" });
+    expect(aiModel({})).toBeNull();
+  });
+  it("names the reader for captions", () => {
+    expect(aiLabel({ provider: "groq", modelId: "qwen/qwen3.8-27b" })).toBe(
+      "qwen3.8-27b on Groq",
+    );
+    expect(aiLabel(null)).toBe("an AI model");
   });
 });

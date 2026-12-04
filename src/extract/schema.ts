@@ -31,6 +31,7 @@ export function parseModelOutput(text: string): ModelOutput | null {
   } catch {
     return null;
   }
-  const r = ModelOutputSchema.safeParse(json);
+  // Some models (Qwen on Groq) return the items array without its wrapper.
+  const r = ModelOutputSchema.safeParse(Array.isArray(json) ? { items: json } : json);
   return r.success ? r.data : null;
 }

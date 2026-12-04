@@ -2,7 +2,7 @@ import { HAZARD_CATEGORIES } from "@/core/hazard";
 import { MATERIALS } from "./schema";
 
 /** Bump when the prompt or schema changes; it is part of the cache key. */
-export const PROMPT_VERSION = "f03-v1";
+export const PROMPT_VERSION = "f03-v2";
 
 /** Mirrors .kiro/steering/sanborn-legend.md. Keep the two in sync. */
 export function extractionPrompt(width: number, height: number): string {
@@ -18,7 +18,7 @@ Legend:
 
 Task: list every building or structure in the crop that has a printed use label (not street names, not page numbers, not dimensions).
 
-Return ONLY JSON, no prose, in exactly this shape:
+Return ONLY minified JSON on one line (no indentation, no code fence, no prose), in exactly this shape:
 {"items":[{"label":"<text exactly as printed>","category":"<one of: ${HAZARD_CATEGORIES.join(", ")}>","material":"<one of: ${MATERIALS.join(", ")}>","stories":<integer or null>,"bbox":[x,y,width,height],"confidence":<0..1>}]}
 
 Rules:

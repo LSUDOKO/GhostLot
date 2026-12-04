@@ -36,7 +36,7 @@ export function readingOutcome(
       partial: false,
       readSheets: 0,
       failedSheets: failed,
-      why: "Map reading (Claude on Amazon Bedrock) is not configured on this server.",
+      why: "Map reading (an AI vision model) is not configured on this server.",
     };
   if (statuses.length === 0)
     return {

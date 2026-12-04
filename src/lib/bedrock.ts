@@ -53,6 +53,29 @@ export function isBedrockConfigured(): boolean {
   return bedrockEnv() !== null;
 }
 
+/** Default Groq vision model; override with GROQ_MODEL_ID. */
+export const GROQ_DEFAULT_MODEL = "qwen/qwen3.8-27b";
+
+export type AiModel = { provider: "groq" | "bedrock"; modelId: string };
+
+/** The model that reads map crops: Groq when GROQ_API_KEY is set, else Bedrock, else none. */
+export function aiModel(
+  env: Record<string, string | undefined> = process.env,
+): AiModel | null {
+  if (env.GROQ_API_KEY)
+    return { provider: "groq", modelId: env.GROQ_MODEL_ID || GROQ_DEFAULT_MODEL };
+  const b = bedrockEnv(env);
+  return b && { provider: "bedrock", modelId: b.modelId };
+}
+
+/** Human-readable name for captions: "Qwen on Groq", "Claude on Amazon Bedrock". */
+export function aiLabel(m: AiModel | null = aiModel()): string {
+  if (!m) return "an AI model";
+  return m.provider === "groq"
+    ? `${m.modelId.split("/").pop()} on Groq`
+    : "Claude on Amazon Bedrock";
+}
+
 let client: BedrockRuntimeClient | null = null;
 
 /** Global cap on model calls per UTC day (per server instance). MODEL_DAILY_BUDGET, default 300. */
@@ -66,8 +89,13 @@ function spendBudget() {
   usage.calls++;
 }
 
-/** Send one JPEG and a prompt to the configured Claude model; return its text reply. */
+/** Send one JPEG and a prompt to the configured vision model; return its text reply. */
 export async function readImage(jpeg: Uint8Array, prompt: string): Promise<string> {
+  const m = aiModel();
+  if (m?.provider === "groq") {
+    spendBudget();
+    return readImageGroq(jpeg, prompt, m.modelId);
+  }
   const cfg = bedrockEnv();
   if (!cfg) throw new NotConfiguredError("Amazon Bedrock");
   spendBudget();
@@ -101,5 +129,59 @@ export async function readImage(jpeg: Uint8Array, prompt: string): Promise<strin
     if (e instanceof UpstreamError) throw e;
     // Log only the error name, never request details or credentials.
     throw new UpstreamError("bedrock", e instanceof Error ? e.name : "request failed");
+  }
+}
+
+/** Groq's OpenAI-compatible chat API with one inline JPEG. */
+async function readImageGroq(
+  jpeg: Uint8Array,
+  prompt: string,
+  model: string,
+): Promise<string> {
+  const url = `data:image/jpeg;base64,${Buffer.from(jpeg).toString("base64")}`;
+  const call = () =>
+    fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        // Free tier allows 1,000 output tokens a minute; one crop reading is ~100-300.
+        max_completion_tokens: 450,
+        // Qwen 3 thinks by default; its reasoning would eat the output budget.
+        reasoning_effort: "none",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image_url", image_url: { url } },
+              { type: "text", text: prompt },
+            ],
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+  try {
+    let res = await call();
+    // Rate limited (free tier: 1,000 output tokens a minute): wait once, for
+    // Groq's retry-after when it sends one, else 30 s.
+    const wait = Number(res.headers.get("retry-after")) || 30;
+    if (res.status === 429 && wait <= 30) {
+      await new Promise((r) => setTimeout(r, wait * 1000));
+      res = await call();
+    }
+    // Log only the status, never the request or the key.
+    if (!res.ok) throw new UpstreamError("groq", `HTTP ${res.status}`);
+    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const text = data.choices?.[0]?.message?.content;
+    if (!text) throw new UpstreamError("groq", "empty response");
+    return text;
+  } catch (e) {
+    if (e instanceof UpstreamError) throw e;
+    throw new UpstreamError("groq", e instanceof Error ? e.name : "request failed");
   }
 }

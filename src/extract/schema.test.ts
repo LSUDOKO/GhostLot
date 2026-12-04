@@ -31,7 +31,13 @@ describe("parseModelOutput", () => {
     expect(
       parseModelOutput(JSON.stringify({ items: [{ ...item, label: "" }] })),
     ).toBeNull();
-    expect(parseModelOutput(JSON.stringify([item]))).toBeNull();
+    expect(parseModelOutput(JSON.stringify([{ ...item, confidence: 2 }]))).toBeNull();
+  });
+
+  it("accepts a bare items array (Qwen on Groq drops the wrapper)", () => {
+    expect(
+      parseModelOutput("```json\n" + JSON.stringify([item]) + "\n```")?.items,
+    ).toEqual([item]);
   });
 
   it("property: never throws, returns null or a schema-valid value", () => {
