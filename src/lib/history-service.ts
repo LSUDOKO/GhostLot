@@ -6,7 +6,7 @@ import type { SheetStatus } from "@/core/readiness";
 import { applyAffine, fitAffine, invertAffine } from "@/core/transform";
 import { extractionPrompt, PROMPT_VERSION } from "@/extract/prompt";
 import { ModelOutputSchema, parseModelOutput, type ModelOutput } from "@/extract/schema";
-import { bedrockEnv, readImage } from "./bedrock";
+import { aiLabel, aiModel, readImage } from "./bedrock";
 import { cacheGet, cachePut } from "./cache";
 import { UpstreamError } from "./http";
 import { fetchIiifJpeg, iiifRegionUrl, MODEL_IMAGE_MAX } from "./iiif";
@@ -32,6 +32,8 @@ export type PublicUse = Omit<HistoricUse, "evidenceRegion"> & { evidenceCropUrl:
 export type HistoryAt = {
   point: LonLat;
   aiConfigured: boolean;
+  /** Who read the crops, e.g. "qwen3.8-27b on Groq"; null when no model is set up. */
+  readBy: string | null;
   sheets: SheetReading[];
   uses: PublicUse[];
 };
@@ -72,7 +74,7 @@ const inFlight = new Map<string, Promise<z.infer<typeof CachedSchema> | null>>()
 export type ModelBudget = { left: number; until?: number };
 
 export async function historyAt(point: LonLat, budget?: ModelBudget): Promise<HistoryAt> {
-  const cfg = bedrockEnv();
+  const cfg = aiModel();
   const sheets: SheetReading[] = [];
   const uses: PublicUse[] = [];
   for (const sheet of coveringSheets(point)) {
@@ -150,5 +152,5 @@ export async function historyAt(point: LonLat, budget?: ModelBudget): Promise<Hi
       });
     }
   }
-  return { point, aiConfigured: cfg !== null, sheets, uses };
+  return { point, aiConfigured: cfg !== null, readBy: cfg && aiLabel(cfg), sheets, uses };
 }

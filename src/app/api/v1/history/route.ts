@@ -5,8 +5,8 @@ import { historyAt } from "@/lib/history-service";
 
 /**
  * GET /api/v1/history?lat=..&lon=..
- * What the pre-1931 Sanborn sheets show around the point, read by Claude on
- * Amazon Bedrock. Every use carries the LoC crop it came from. When Bedrock is
+ * What the pre-1931 Sanborn sheets show around the point, read by the
+ * configured vision model (Groq, else Amazon Bedrock). Every use carries the LoC crop it came from. When none is
  * not configured, returns the crops with `aiConfigured: false` and no uses.
  */
 export async function GET(request: NextRequest) {

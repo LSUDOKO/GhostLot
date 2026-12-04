@@ -63,3 +63,4 @@ public/maplibre/
 
 # Crash dumps
 /core.[0-9]*
+docs/media/raw/

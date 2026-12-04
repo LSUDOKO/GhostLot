@@ -4,6 +4,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Map reading on Groq
+
+- Map crops can be read by a vision model on Groq (default `qwen/qwen3.8-27b`) when `GROQ_API_KEY` is set; Bedrock stays as the fallback. Captions now name the model that read the crop.
+- The prompt asks for one-line JSON (prompt version `f03-v2`), and the parser accepts a bare items array. Groq's free tier allows 1,000 output tokens a minute: replies are capped at 450 tokens and a rate-limited call waits once and retries.
+- A reply that is cut off or fails the schema is shown as "could not be read", never guessed. On dense 1891 sheets the free model can loop on one label and hit the cap.
+
 ### More cities
 
 - 20 more cities from OldInsuranceMaps.net, chosen by how many georeferenced pre-1931 Sanborn sheets they have: Detroit, New Orleans, Richmond, Chicago, Atlanta, Cincinnati, Los Angeles, Wichita, Brooklyn, Seattle, Philadelphia, Pittsburgh, San Francisco, Washington D.C., Norfolk, Oakland, Shreveport, Baton Rouge, Springfield (Ill.) and Chattanooga. 8,822 sheets in all, up from 143.
