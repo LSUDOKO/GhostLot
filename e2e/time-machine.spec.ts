@@ -53,3 +53,13 @@ test("enters immersive VR in Meta's Quest 3 emulator", async ({ page }) => {
   await expect(page.getByTestId("city-scene")).toHaveAttribute("data-xr", "presenting");
   expect(errors).toEqual([]);
 });
+
+test("an address in an unmapped city is not swapped for a block hundreds of km away", async ({
+  page,
+}) => {
+  await page.goto("/vr?q=233 S Wacker Dr, Chicago, IL 60606");
+  await expect(page.getByRole("status")).toContainText("No old maps cover", {
+    timeout: 60_000,
+  });
+  await expect(page.getByRole("status")).not.toContainText("buildings rebuilt");
+});
