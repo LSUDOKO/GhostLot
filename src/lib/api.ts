@@ -9,9 +9,8 @@ export function apiError(status: number, error: string, message: string) {
 /** Map thrown errors to safe responses; log only the upstream name and status. */
 export function handleError(e: unknown) {
   if (e instanceof UpstreamError) {
-    console.warn(
-      `[upstream] ${e.upstream} failed${e.status ? ` (HTTP ${e.status})` : ""}`,
-    );
+    // The message is our own fixed text, an HTTP status or a network error name: no secrets.
+    console.warn(`[upstream] ${e.message}`);
     return apiError(
       503,
       `${e.upstream}_unavailable`,

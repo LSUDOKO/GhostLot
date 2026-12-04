@@ -5,6 +5,9 @@ import { apiError, handleError } from "@/lib/api";
 import { rateLimited } from "@/lib/ratelimit";
 import { sweep, SweepTooLargeError } from "@/lib/sweep-service";
 
+/** New model calls stop at SWEEP_MODEL_MS (150 s); a running one may take 140 s more. */
+export const maxDuration = 300;
+
 const BboxQuery = z
   .string()
   .transform((s) => s.split(",").map(Number))

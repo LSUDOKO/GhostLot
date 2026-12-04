@@ -68,7 +68,8 @@ async function readCrop(
 const inFlight = new Map<string, Promise<z.infer<typeof CachedSchema> | null>>();
 
 /** Optional cap on model calls for one request (the sweep shares one across places). */
-export type ModelBudget = { left: number };
+/** Model calls left; `until` (epoch ms) stops new calls after a deadline. */
+export type ModelBudget = { left: number; until?: number };
 
 export async function historyAt(point: LonLat, budget?: ModelBudget): Promise<HistoryAt> {
   const cfg = bedrockEnv();
@@ -93,7 +94,7 @@ export async function historyAt(point: LonLat, budget?: ModelBudget): Promise<Hi
     let cached = await cacheGet("extract", key, CachedSchema);
     let status: SheetReading["status"] = "cached";
     if (!cached) {
-      if (budget && budget.left <= 0) {
+      if (budget && (budget.left <= 0 || (budget.until ?? Infinity) < Date.now())) {
         sheets.push({ ...base, status: "unavailable" });
         continue;
       }
