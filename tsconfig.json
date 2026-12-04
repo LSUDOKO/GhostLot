@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "mcp", "scripts/night-shift"]
+  "exclude": ["node_modules", "mcp", "scripts/night-shift", "docs/brand/source"]
 }

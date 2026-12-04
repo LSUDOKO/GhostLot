@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Copied from node_modules by scripts/copy-maplibre-worker.mjs.
     "public/maplibre/**",
+    // Brand artwork source, built with the anidoodle engine (see docs/brand/BRAND.md).
+    "docs/brand/source/**",
   ]),
 ]);
 

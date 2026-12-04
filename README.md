@@ -1,6 +1,14 @@
-# GhostLot
+<p align="center">
+  <img src="docs/brand/logo.png" width="140" alt="GhostLot logo: a ghost made of an old Sanborn map, hovering over the gold dashed line of a lot">
+</p>
+
+<h1 align="center">GhostLot</h1>
 
 **What lies beneath your address.** A family buying a house, a parent choosing a school or a planner looking at a vacant lot cannot easily see that a gas station or dry cleaner stood there in 1910. The professional check, a Phase I site assessment, costs about $1,800–$5,000. GhostLot does a free first screen: type a US address and it brings back the Library of Congress Sanborn fire-insurance maps of that lot (published 1930 or earlier). An AI vision model reads the old labels and shows the map crop behind every claim. GhostLot then cross-checks EPA records and gives a **Haunting Score**.
+
+<p align="center">
+  <img src="docs/brand/banner.png" alt="GhostLot banner: What stood on this lot before? Sanborn fire-insurance maps read by AI, cross-checked with EPA records, walkable in VR.">
+</p>
 
 [![CI](https://github.com/LSUDOKO/GhostLot/actions/workflows/ci.yml/badge.svg)](https://github.com/LSUDOKO/GhostLot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -66,7 +74,7 @@ Regenerate: run the site, then `node scripts/record-demo.mjs <url>` and `scripts
 
 ## What is new
 
-- **Evidence first.** Every label the model reads comes with the crop of the 1891–1930 sheet it came from (`src/lib/history-service.ts`). A sheet the model cannot read is shown as not read, never guessed.
+- **Evidence first.** Every label the model reads comes with the crop of the old sheet it came from (`src/lib/history-service.ts`). When the model's answer fails the schema, the sheet is shown as not read instead of being scored.
 - **3D from map colours.** Sanborn maps colour-code materials (pink brick, yellow frame, blue stone, brown fireproof). GhostLot turns those colours into footprints and rebuilds the block (`src/core/reconstruct.ts`). Footprints and materials come from the map; heights, windows and lamps are estimates.
 - **Walk it in VR.** `/vr` works on screen, in a Meta Quest browser, and in Meta's Quest 3 emulator (`?emulate=quest3`).
 - **An API and MCP server.** Other tools, Kiro included, can ask "what stood here?" through `ghostlot-mcp`.
@@ -129,10 +137,10 @@ REST endpoints under `/api/v1` (rate-limited per client): `sheets`, `history`, `
 Everything Kiro used is in [`.kiro/`](.kiro), and what happened is logged in [docs/KIRO_LOG.md](docs/KIRO_LOG.md):
 
 - **Steering (7 files):** product, tech, structure, testing, git workflow, data ethics (public-domain maps only, "may" wording, a disclaimer next to every score) and the Sanborn legend (`.kiro/steering/`).
-- **Specs (12):** one per feature, F1–F12, each with EARS requirements, a design with correctness properties, and tasks (`.kiro/specs/`).
+- **Specs (12):** one per feature, F1–F12, each with EARS requirements, a design and tasks; correctness properties are written into the requirements (or the design, for F1 and F2) and became fast-check tests (`.kiro/specs/`). The later additions, the city rebuild in the time machine, the 20 extra cities and the Groq model, were built without new specs.
 - **Hooks (5, configured):** run property tests when core logic is saved, re-run golden extraction tests when the prompt or schema changes, check accessibility when UI changes, regenerate MCP docs, and update the Kiro log when a task completes (`.kiro/hooks/`). KIRO_LOG does not yet record one firing.
 - **Custom agents (5, configured):** spec writer, PBT engineer, data verifier, UI polisher, PR reviewer (`.kiro/agents/`).
-- **MCP:** workspace servers in `.kiro/settings/mcp.json`, and GhostLot's own `ghostlot-mcp` server (`mcp/`).
+- **MCP (configured):** workspace servers in `.kiro/settings/mcp.json`, and GhostLot's own `ghostlot-mcp` server (`mcp/`). KIRO_LOG does not yet record Kiro calling them.
 - **Property-based tests:** 73 fast-check properties. The bugs they caught are logged with their counterexamples in KIRO_LOG.
 - **Kiro Crew:** "Night Shift" bots recheck EPA records and build city indexes (`crew/`).
 
@@ -146,6 +154,12 @@ The repo started on 2026-12-01 with only a LICENSE file; there was no code from 
 - AR and VR are tested in emulators and desktop fallbacks, not on a real phone or headset.
 - On Groq's free tier the model can loop on dense 1891 sheets and hit its token cap; those sheets show as not read.
 - Kiro Crew schedules are installed per machine (`crew/install.sh`), so they are not always running.
+- The Haunting Score counts hazards read from the maps. EPA records raise a hazard the maps already show but do not create a score on their own, so a lot can read "Calm" with EPA records listed beside it. When only some sheets are read, the score covers those and says so (for example "1 of 2 sheets").
+- The Groq model in production has not yet been scored against a golden set of hand-labelled crops (F3 task 7).
+
+## Brand
+
+Logo, banner, palette and type: [docs/brand/BRAND.md](docs/brand/BRAND.md). Drawn in code with the anidoodle engine; the source is in `docs/brand/source/`.
 
 ## License
 
