@@ -452,6 +452,9 @@ function Landing({
               examples={EXAMPLES}
             />
           </div>
+          <a href="/vr" className="btn-ghost self-start text-sm">
+            Or walk 1921 Columbus in VR
+          </a>
         </div>
 
         <dl className="grid gap-3 pb-6 sm:grid-cols-3">

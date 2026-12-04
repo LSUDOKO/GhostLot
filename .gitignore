@@ -60,3 +60,6 @@ crew/state/
 .kiro/agents/*.bak
 .playwright-mcp/
 public/maplibre/
+
+# Crash dumps
+/core.[0-9]*

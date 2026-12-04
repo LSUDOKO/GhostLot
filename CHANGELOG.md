@@ -4,6 +4,14 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### VR time machine
+
+- New `/vr` page: type a covered city, a street address or "lat, lon" and walk the block as it stood on the Sanborn map (1891, 1921–22 for Columbus). Works on desktop (orbit or street level) and in a WebXR headset such as Meta Quest.
+- Buildings are rebuilt from the map's own colours: pink brick, yellow frame, blue stone, brown fireproof. Footprints and materials come from the sheet; heights, windows, lot splits and street lamps are estimates, and the page says so next to the scene.
+- In VR: a floating keyboard panel (trigger to press or teleport, grip to show/hide, left stick to walk, right stick to turn). You start on a street facing the nearest building.
+- `?emulate=quest3` loads Meta's Immersive Web Emulator (IWER) with a Quest 3 runtime, for trying VR without a headset; e2e tests use it.
+- Linked from the landing page and from the AR / VR card on results.
+
 ### Design
 
 - "Haunted insurance atlas" redesign: ink and aged-paper palette, IM Fell English display face, lantern-amber accents, film grain and fog (off under reduced motion).
