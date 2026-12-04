@@ -61,7 +61,7 @@ export function TimeMachine({ places, picks }: { places: Place[]; picks: Pick[] 
   const abort = useRef<AbortController | null>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("Loading the 1921 city…");
+  const [message, setMessage] = useState("Loading the old city…");
   const [years, setYears] = useState<string[]>([]);
   const [yearIdx, setYearIdx] = useState(0);
   const [vr, setVr] = useState<boolean | null>(null);
@@ -506,7 +506,7 @@ export function TimeMachine({ places, picks }: { places: Place[]; picks: Pick[] 
             id="tm-q"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Columbus, or 1 S High St, Columbus, OH"
+            placeholder="Chicago, or 1 S High St, Columbus, OH"
             className="min-w-0 flex-1 rounded-lg border border-zinc-600 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300"
           />
           <button type="submit" className="btn-lamp" disabled={busy}>

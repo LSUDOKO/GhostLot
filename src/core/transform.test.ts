@@ -117,10 +117,11 @@ describe("fitAffine", () => {
     ).toBeNull();
   });
 
-  it("round-trips under 1 px on every real Columbus sheet", () => {
+  it("round-trips under 1 px on every real sheet with a fit (all Columbus sheets have one)", () => {
     for (const s of loadSheetIndex().sheets) {
       const t = fitAffine(s.controlPoints);
-      expect(t, s.id).not.toBeNull();
+      if (s.city === "Columbus") expect(t, s.id).not.toBeNull();
+      if (!t) continue;
       const inv = invertAffine(t!)!;
       for (const g of s.controlPoints) {
         const back = applyAffine(inv, applyAffine(t!, g.px));

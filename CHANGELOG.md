@@ -4,6 +4,13 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### More cities
+
+- 20 more cities from OldInsuranceMaps.net, chosen by how many georeferenced pre-1931 Sanborn sheets they have: Detroit, New Orleans, Richmond, Chicago, Atlanta, Cincinnati, Los Angeles, Wichita, Brooklyn, Seattle, Philadelphia, Pittsburgh, San Francisco, Washington D.C., Norfolk, Oakland, Shreveport, Baton Rouge, Springfield (Ill.) and Chattanooga. 8,822 sheets in all, up from 143.
+- Coverage is partial inside each city: only the parts that volunteers georeferenced. Chicago's mapped sheets are outside the Loop, for example.
+- The landing page's coverage line and the VR page's city list come from the index, so a new city shows up once its file is built and added to `src/lib/data/index.ts`.
+- In VR, a typed city starts at its best-covered spot (the sheet centre that the most sheets overlap), not the median of its sheets.
+
 ### VR time machine
 
 - New `/vr` page: type a covered city, a street address or "lat, lon" and walk the block as it stood on the Sanborn map (1891, 1921–22 for Columbus). Works on desktop (orbit or street level) and in a WebXR headset such as Meta Quest.

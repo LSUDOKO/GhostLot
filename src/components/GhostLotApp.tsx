@@ -64,7 +64,7 @@ async function fetchSheets(query: string): Promise<SheetsResponse> {
   return body as SheetsResponse;
 }
 
-export function GhostLotApp() {
+export function GhostLotApp({ coverage }: { coverage: string }) {
   const [lookup, setLookup] = useState<Lookup>({ state: "idle" });
   const [center, setCenter] = useState<LonLat | null>(null);
   const [year, setYear] = useState<number | null>(null);
@@ -187,7 +187,14 @@ export function GhostLotApp() {
 
   return (
     <div className="relative flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
-      {!data && <Landing busy={searchBusy} error={searchError} onAddress={onAddress} />}
+      {!data && (
+        <Landing
+          busy={searchBusy}
+          error={searchError}
+          onAddress={onAddress}
+          coverage={coverage}
+        />
+      )}
       {data && (
         <aside className="flex w-full flex-col gap-5 border-zinc-800 bg-zinc-950 px-5 pb-8 lg:w-[28rem] lg:overflow-y-auto lg:border-r">
           <header className="sticky top-0 z-10 -mx-5 flex flex-col gap-3 border-b border-zinc-800 bg-zinc-950/95 px-5 pt-5 pb-3 backdrop-blur">
@@ -316,7 +323,7 @@ export function GhostLotApp() {
             >
               {DISCLAIMER}
             </p>
-            <p className="text-xs text-zinc-400">{COVERAGE_NOTE}</p>
+            <p className="text-xs text-zinc-400">{coverage}</p>
           </footer>
         </aside>
       )}
@@ -375,9 +382,6 @@ export function GhostLotApp() {
   );
 }
 
-const COVERAGE_NOTE =
-  "Coverage today: Columbus, Ohio (Sanborn editions 1891, 1921, 1922). Maps from the Library of Congress, georeferenced by OldInsuranceMaps.net volunteers.";
-
 const EXAMPLES = [
   { label: "High & Broad", address: "1 S High St, Columbus, OH 43215" },
   { label: "50 W Broad St", address: "50 W Broad St, Columbus, OH 43215" },
@@ -389,10 +393,12 @@ function Landing({
   busy,
   error,
   onAddress,
+  coverage,
 }: {
   busy: boolean;
   error: string | null;
   onAddress: (address: string) => void;
+  coverage: string;
 }) {
   return (
     <section
@@ -453,7 +459,7 @@ function Landing({
             />
           </div>
           <a href="/vr" className="btn-ghost self-start text-sm">
-            Or walk 1921 Columbus in VR
+            Or walk an old city in VR
           </a>
         </div>
 
@@ -488,9 +494,7 @@ function Landing({
           <p role="note" className="text-zinc-200">
             {DISCLAIMER}
           </p>
-          <p className="text-xs text-zinc-400 sm:max-w-md sm:text-right">
-            {COVERAGE_NOTE}
-          </p>
+          <p className="text-xs text-zinc-400 sm:max-w-md sm:text-right">{coverage}</p>
         </footer>
       </div>
     </section>
