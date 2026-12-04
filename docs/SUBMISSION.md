@@ -19,7 +19,7 @@ street, and has a vision model read the old labels. Every claim shows the map cr
 records and gives a Haunting Score, always marked as a screening tool, not a Phase I. Then it rebuilds the block in 3D
 from the map's colour code, and you can walk it in VR, including Meta's Quest 3 emulator.
 
-Live: https://ghostlot-nu.vercel.app · VR: https://ghostlot-nu.vercel.app/vr · Judges' guide:
+Video: https://youtu.be/L3-e8mfpov8 · Live: https://ghostlot-nu.vercel.app · VR: https://ghostlot-nu.vercel.app/vr · Judges' guide:
 https://github.com/LSUDOKO/GhostLot/blob/main/JUDGES.md
 
 ### Inspiration
