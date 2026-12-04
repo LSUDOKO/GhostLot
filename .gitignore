@@ -58,3 +58,5 @@ next-env.d.ts
 crew/reports/
 crew/state/
 .kiro/agents/*.bak
+.playwright-mcp/
+public/maplibre/

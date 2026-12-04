@@ -56,8 +56,8 @@ export function GhostScene(p: Props) {
 
       const scene = new THREE.Scene();
       if (mode !== "ar") {
-        scene.background = new THREE.Color("#07070c");
-        scene.fog = new THREE.FogExp2("#0b0b14", mode === "vr" ? 0.035 : 0.012);
+        scene.background = new THREE.Color("#0d0b0a");
+        scene.fog = new THREE.FogExp2("#1a1512", mode === "vr" ? 0.035 : 0.005);
       }
       const camera = new THREE.PerspectiveCamera(
         60,
@@ -68,8 +68,12 @@ export function GhostScene(p: Props) {
       camera.position.set(0, mode === "preview" ? 45 : 1.6, mode === "preview" ? 70 : 6);
       scene.add(camera);
       scene.add(
-        new THREE.HemisphereLight("#cbd5e1", "#111827", mode === "ar" ? 1.2 : 0.35),
+        new THREE.HemisphereLight("#efe6d2", "#1d1916", mode === "ar" ? 1.2 : 0.9),
       );
+      // Cold moonlight from the north-west so walls read in the preview and VR.
+      const moon = new THREE.DirectionalLight("#bcd0e6", mode === "ar" ? 0 : 1.1);
+      moon.position.set(-40, 80, -30);
+      scene.add(moon);
       // The lantern follows the viewer (VR and preview).
       const lantern = new THREE.PointLight("#fde68a", mode === "ar" ? 0 : 40, 40, 1.6);
       camera.add(lantern);
@@ -77,7 +81,7 @@ export function GhostScene(p: Props) {
       const ground = new THREE.Mesh(
         new THREE.CircleGeometry(220, 48),
         new THREE.MeshStandardMaterial({
-          color: "#1f2937",
+          color: "#221d19",
           transparent: true,
           opacity: mode === "ar" ? 0 : 1,
         }),
@@ -85,6 +89,12 @@ export function GhostScene(p: Props) {
       ground.rotation.x = -Math.PI / 2;
       ground.name = "ground";
       scene.add(ground);
+      // Faint 10 m survey grid, like the plate lines on a Sanborn sheet.
+      if (mode !== "ar") {
+        const grid = new THREE.GridHelper(200, 20, "#5a5144", "#3b342c");
+        grid.position.y = 0.02;
+        scene.add(grid);
+      }
 
       const group = new THREE.Group();
       scene.add(group);
@@ -109,10 +119,10 @@ export function GhostScene(p: Props) {
           geom.rotateX(-Math.PI / 2); // shape y (north) -> -Z, extrusion -> +Y
           const mat = new THREE.MeshStandardMaterial({
             color: f.properties.color,
-            emissive: f.properties.hazard ? "#be123c" : "#1e293b",
-            emissiveIntensity: f.properties.hazard ? 0.6 : 0.2,
+            emissive: f.properties.hazard ? "#be123c" : "#e8c66a",
+            emissiveIntensity: f.properties.hazard ? 0.6 : 0.15,
             transparent: true,
-            opacity: 0.6,
+            opacity: 0.75,
             depthWrite: false,
           });
           const mesh = new THREE.Mesh(geom, mat);

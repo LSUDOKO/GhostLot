@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { Logo } from "./Logo";
 import type { Map as MlMap } from "maplibre-gl";
 import { DISCLAIMER } from "@/core/disclaimer";
 import type { LonLat } from "@/core/geo";
@@ -178,117 +180,150 @@ export function GhostLotApp() {
     });
   }, [map]);
 
+  const searchBusy = lookup.state === "loading";
+  const searchError = lookup.state === "error" ? lookup.message : null;
+  const onAddress = (address: string) => run(`address=${encodeURIComponent(address)}`);
+  const covered = !!data && data.sheets.length > 0;
+
   return (
-    <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row">
-      <aside className="flex w-full flex-col gap-6 overflow-y-auto border-zinc-800 p-6 lg:w-[26rem] lg:border-r">
-        <header>
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-50">GhostLot</h1>
-          <p className="text-zinc-300">What lies beneath your address.</p>
-        </header>
+    <div className="relative flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
+      {!data && <Landing busy={searchBusy} error={searchError} onAddress={onAddress} />}
+      {data && (
+        <aside className="flex w-full flex-col gap-5 border-zinc-800 bg-zinc-950 px-5 pb-8 lg:w-[28rem] lg:overflow-y-auto lg:border-r">
+          <header className="sticky top-0 z-10 -mx-5 flex flex-col gap-3 border-b border-zinc-800 bg-zinc-950/95 px-5 pt-5 pb-3 backdrop-blur">
+            <div className="flex items-center gap-2">
+              <Logo className="h-8 w-8" />
+              <h1 className="font-display text-3xl leading-none text-zinc-50">
+                GhostLot
+              </h1>
+              <span className="ml-auto hidden text-xs text-zinc-400 sm:block">
+                What lies beneath your address
+              </span>
+            </div>
+            <AddressSearch busy={searchBusy} error={searchError} onSubmit={onAddress} />
+            {covered && (
+              <nav
+                aria-label="Sections"
+                className="-mx-1 -mb-1 flex gap-0.5 overflow-x-auto text-sm [scrollbar-width:none]"
+              >
+                {(
+                  [
+                    ["#verdict", "Verdict"],
+                    ["#then", "Then"],
+                    ["#evidence", "Evidence"],
+                    ["#now", "Now"],
+                    ["#tour", "Tour"],
+                    ["#lens", "AR / VR"],
+                    ["#sweep", "Sweep"],
+                  ] as const
+                ).map(([href, label]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    className="shrink-0 rounded-full px-2.5 py-1 text-zinc-300 transition hover:bg-zinc-800 hover:text-amber-100 focus:outline-2 focus:outline-amber-300"
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            )}
+          </header>
 
-        <AddressSearch
-          busy={lookup.state === "loading"}
-          error={lookup.state === "error" ? lookup.message : null}
-          onSubmit={(address) => run(`address=${encodeURIComponent(address)}`)}
-        />
-
-        {data && (
           <Coverage data={data} onGoNearest={(p) => run(`lat=${p[1]}&lon=${p[0]}`)} />
-        )}
-        {data && shownYear !== null && (
-          <OverlayControls
-            years={data.editions}
-            year={shownYear}
-            onYear={(y) => {
-              setYear(y);
-              setSelected(null);
-            }}
-            opacity={opacity}
-            onOpacity={setOpacity}
-            mode={mode}
-            onMode={setMode}
-            sepia={sepia}
-            onSepia={setSepia}
-            shownSheets={shownSheets}
-            tilesLoading={tiles === "loading"}
-            ghostCount={yearUses ? yearUses.length : null}
-            ghosts3d={ghosts3d}
-            onGhosts3d={(on) => {
-              setGhosts3d(on);
-              setSelected(null);
-            }}
-            onFlyThrough={flyThrough}
-            reducedMotion={typeof window !== "undefined" && prefersReducedMotion()}
-          />
-        )}
-        {data && data.sheets.length > 0 && (
-          <ScoreCard
-            result={score}
-            state={stateOf(data.matchedAddress)}
-            epaNote={epaNote}
-            why={history ? (outcome?.why ?? null) : "Reading the map sheets???"}
-            note={scoreNote}
-          />
-        )}
-        {data && data.sheets.length > 0 && history && epa !== null && (
-          <CaretakerPanel
-            key={`caretaker-${data.point.join(",")}`}
-            input={{
-              editions: data.editions,
-              aiConfigured: history.aiConfigured,
-              sheetsRead: outcome?.readSheets ?? 0,
-              sheetsFailed: outcome?.failedSheets ?? 0,
-              epaPartial:
-                epa !== "unavailable" && epa.sources.some((s) => s.status !== "ok"),
-              uses: history.uses,
-              epa: epa === "unavailable" ? null : epa.records,
-              score: score && { score: score.score, level: score.level },
-            }}
-          />
-        )}
-        {data && shownYear !== null && (
-          <XrPanel
-            uses={yearUses}
-            year={shownYear}
-            lot={data.point}
-            onFallback3d={() => {
-              setGhosts3d(true);
-              setSelected(null);
-            }}
-          />
-        )}
-        {data && data.sheets.length > 0 && (
-          <HistoryPanel
-            key={`history-${data.point.join(",")}`}
-            point={data.point}
-            onHistory={setHistory}
-          />
-        )}
-        {data && data.sheets.length > 0 && (
-          <EpaPanel
-            key={`epa-${data.point.join(",")}`}
-            point={data.point}
-            onEpa={setEpa}
-          />
-        )}
+          {covered && (
+            <ScoreCard
+              result={score}
+              state={stateOf(data.matchedAddress)}
+              epaNote={epaNote}
+              why={history ? (outcome?.why ?? null) : "Reading the map sheets…"}
+              note={scoreNote}
+            />
+          )}
+          {shownYear !== null && (
+            <OverlayControls
+              years={data.editions}
+              year={shownYear}
+              onYear={(y) => {
+                setYear(y);
+                setSelected(null);
+              }}
+              opacity={opacity}
+              onOpacity={setOpacity}
+              mode={mode}
+              onMode={setMode}
+              sepia={sepia}
+              onSepia={setSepia}
+              shownSheets={shownSheets}
+              tilesLoading={tiles === "loading"}
+              ghostCount={yearUses ? yearUses.length : null}
+              ghosts3d={ghosts3d}
+              onGhosts3d={(on) => {
+                setGhosts3d(on);
+                setSelected(null);
+              }}
+              onFlyThrough={flyThrough}
+              reducedMotion={typeof window !== "undefined" && prefersReducedMotion()}
+            />
+          )}
+          {covered && (
+            <HistoryPanel
+              key={`history-${data.point.join(",")}`}
+              point={data.point}
+              onHistory={setHistory}
+            />
+          )}
+          {covered && (
+            <EpaPanel
+              key={`epa-${data.point.join(",")}`}
+              point={data.point}
+              onEpa={setEpa}
+            />
+          )}
+          {covered && history && epa !== null && (
+            <CaretakerPanel
+              key={`caretaker-${data.point.join(",")}`}
+              input={{
+                editions: data.editions,
+                aiConfigured: history.aiConfigured,
+                sheetsRead: outcome?.readSheets ?? 0,
+                sheetsFailed: outcome?.failedSheets ?? 0,
+                epaPartial:
+                  epa !== "unavailable" && epa.sources.some((s) => s.status !== "ok"),
+                uses: history.uses,
+                epa: epa === "unavailable" ? null : epa.records,
+                score: score && { score: score.score, level: score.level },
+              }}
+            />
+          )}
+          {shownYear !== null && (
+            <XrPanel
+              uses={yearUses}
+              year={shownYear}
+              lot={data.point}
+              onFallback3d={() => {
+                setGhosts3d(true);
+                setSelected(null);
+              }}
+            />
+          )}
 
-        <SweepPanel map={map} onResult={setSweepResult} />
+          <SweepPanel map={map} onResult={setSweepResult} />
 
-        <p
-          role="note"
-          className="rounded border border-zinc-700 p-3 text-sm text-zinc-300"
-        >
-          {DISCLAIMER}
-        </p>
-
-        <p className="text-xs text-zinc-400">
-          Coverage today: Columbus, Ohio (Sanborn editions 1891, 1921, 1922). Maps from
-          the Library of Congress, georeferenced by OldInsuranceMaps.net volunteers.
-        </p>
-      </aside>
-      <main className="relative h-[60vh] flex-1 lg:h-auto">
+          <footer className="flex flex-col gap-3 border-t border-zinc-800 pt-5">
+            <p
+              role="note"
+              className="rounded-lg border border-zinc-700 bg-zinc-900/60 p-3 text-sm text-zinc-300"
+            >
+              {DISCLAIMER}
+            </p>
+            <p className="text-xs text-zinc-400">{COVERAGE_NOTE}</p>
+          </footer>
+        </aside>
+      )}
+      <main className="relative order-first h-[58vh] flex-none lg:order-none lg:h-auto lg:flex-1">
         <MapView
           center={center}
+          lot={data?.point ?? null}
           overlays={overlays}
           overlayAttribution={data?.attribution}
           sepia={sepia}
@@ -299,6 +334,24 @@ export function GhostLotApp() {
           onGhostClick={setSelected}
           sweepPoints={sweepPoints}
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 shadow-[inset_0_0_140px_30px_rgba(20,17,15,0.85)]"
+        />
+        {shownYear !== null && mode === "overlay" && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-4 left-4 rounded-xl border border-amber-300/30 bg-zinc-950/80 px-4 py-2 backdrop-blur"
+          >
+            <p className="eyebrow">The block in</p>
+            <p
+              key={shownYear}
+              className="rise font-display text-5xl leading-none text-zinc-50"
+            >
+              {shownYear}
+            </p>
+          </div>
+        )}
         {shownYear !== null && (
           <div
             key={shownYear}
@@ -322,6 +375,125 @@ export function GhostLotApp() {
   );
 }
 
+const COVERAGE_NOTE =
+  "Coverage today: Columbus, Ohio (Sanborn editions 1891, 1921, 1922). Maps from the Library of Congress, georeferenced by OldInsuranceMaps.net volunteers.";
+
+const EXAMPLES = [
+  { label: "High & Broad", address: "1 S High St, Columbus, OH 43215" },
+  { label: "50 W Broad St", address: "50 W Broad St, Columbus, OH 43215" },
+  { label: "200 N High St", address: "200 N High St, Columbus, OH 43215" },
+];
+
+/** First screen: the search over a painted 1920s street, with fog. */
+function Landing({
+  busy,
+  error,
+  onAddress,
+}: {
+  busy: boolean;
+  error: string | null;
+  onAddress: (address: string) => void;
+}) {
+  return (
+    <section
+      aria-labelledby="landing-h"
+      className="fixed inset-0 z-40 overflow-x-hidden overflow-y-auto bg-zinc-950"
+    >
+      {/* AI-generated atmosphere art, not a real place or a map record. */}
+      <Image
+        src="/art/hero-1920-street.webp"
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="object-cover object-[70%_50%]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/85 to-zinc-950/10"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-zinc-950/40"
+      />
+      <div
+        aria-hidden="true"
+        className="fog-drift pointer-events-none absolute inset-x-[-10%] bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_30%_80%,rgba(239,230,210,0.14),transparent_60%),radial-gradient(ellipse_at_75%_70%,rgba(239,230,210,0.1),transparent_55%)]"
+      />
+
+      <div className="relative mx-auto flex min-h-full max-w-6xl flex-col px-6 py-8 sm:px-10">
+        <div className="flex items-center gap-2 text-zinc-200">
+          <Logo className="h-8 w-8" />
+          <span className="eyebrow text-zinc-300">Kiroween · Resurrection</span>
+        </div>
+
+        <div className="rise flex max-w-2xl flex-1 flex-col justify-center gap-6 py-12">
+          <p className="eyebrow">Library of Congress fire-insurance maps, 1891–1930</p>
+          <h1
+            id="landing-h"
+            className="font-display text-7xl leading-[0.9] text-zinc-50 sm:text-8xl"
+          >
+            GhostLot
+          </h1>
+          <p className="font-display text-3xl text-zinc-200 italic sm:text-4xl">
+            What lies beneath your address.
+          </p>
+          <p className="max-w-xl text-lg text-zinc-300">
+            Type a US address and travel back a century. See the old map of your block,
+            what businesses stood there, the EPA records nearby, and a Haunting Score with
+            the evidence for every point.
+          </p>
+          <div className="max-w-xl">
+            <AddressSearch
+              hero
+              busy={busy}
+              error={error}
+              onSubmit={onAddress}
+              examples={EXAMPLES}
+            />
+          </div>
+        </div>
+
+        <dl className="grid gap-3 pb-6 sm:grid-cols-3">
+          {(
+            [
+              [
+                "Then",
+                "The Sanborn map of your block, read sheet by sheet: gas tanks, dry cleaners, paint works.",
+              ],
+              [
+                "Now",
+                "EPA tank, hazardous-waste, brownfield and Superfund records within 250 m.",
+              ],
+              [
+                "Verdict",
+                "A 0–100 Haunting Score where every point links to the map crop it came from.",
+              ],
+            ] as const
+          ).map(([t, d]) => (
+            <div
+              key={t}
+              className="rounded-xl border border-zinc-700/80 bg-zinc-950/70 p-4 backdrop-blur"
+            >
+              <dt className="font-display text-2xl text-amber-100">{t}</dt>
+              <dd className="mt-1 text-sm text-zinc-300">{d}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <footer className="flex flex-col gap-2 border-t border-zinc-800/80 pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p role="note" className="text-zinc-200">
+            {DISCLAIMER}
+          </p>
+          <p className="text-xs text-zinc-400 sm:max-w-md sm:text-right">
+            {COVERAGE_NOTE}
+          </p>
+        </footer>
+      </div>
+    </section>
+  );
+}
+
 function Coverage({
   data,
   onGoNearest,
@@ -331,24 +503,19 @@ function Coverage({
 }) {
   if (data.sheets.length === 0) {
     return (
-      <section
-        aria-labelledby="coverage-h"
-        className="rounded border border-zinc-700 p-4"
-      >
-        <h2 id="coverage-h" className="text-lg font-semibold text-zinc-100">
-          No ghosts on record here (yet)
-        </h2>
+      <section aria-labelledby="coverage-h" className="panel">
+        <h2 id="coverage-h">No ghosts on record here (yet)</h2>
         {data.matchedAddress && (
-          <p className="text-sm text-zinc-300">{data.matchedAddress}</p>
+          <p className="font-mono text-sm text-zinc-300">{data.matchedAddress}</p>
         )}
-        <p className="mt-2 text-sm text-zinc-300">
+        <p className="text-sm text-zinc-300">
           No georeferenced Sanborn sheet from 1930 or earlier covers this point.
         </p>
         {data.nearest && (
           <button
             type="button"
             onClick={() => onGoNearest(data.nearest!.center)}
-            className="mt-3 text-sm text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
+            className="btn-ghost self-start"
           >
             Go to the nearest covered area ({formatKm(data.nearest.distanceMeters)} away)
           </button>
@@ -357,21 +524,31 @@ function Coverage({
     );
   }
   return (
-    <section aria-labelledby="coverage-h" className="rounded border border-zinc-700 p-4">
-      <h2 id="coverage-h" className="text-lg font-semibold text-zinc-100">
+    <section
+      aria-labelledby="coverage-h"
+      className="flex flex-col gap-2 rounded-xl border border-zinc-800 bg-[linear-gradient(135deg,rgba(232,198,106,0.08),transparent_60%)] p-4"
+    >
+      <h2 id="coverage-h" className="eyebrow">
         Historic maps found
       </h2>
       {data.matchedAddress && (
-        <p className="text-sm text-zinc-300">{data.matchedAddress}</p>
+        <p className="text-lg font-semibold tracking-tight text-zinc-50">
+          {data.matchedAddress}
+        </p>
       )}
-      <p className="mt-2 text-sm text-zinc-300">Sanborn editions covering this lot:</p>
-      <ul aria-label="Edition years" className="mt-1 flex flex-wrap gap-2">
-        {data.editions.map((y) => (
-          <li key={y} className="rounded bg-zinc-800 px-2 py-1 font-mono text-zinc-100">
-            {y}
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-300">
+        <span>Sanborn editions covering this lot:</span>
+        <ul aria-label="Edition years" className="flex flex-wrap gap-1.5">
+          {data.editions.map((y) => (
+            <li
+              key={y}
+              className="rounded-md border border-amber-300/40 bg-amber-300/10 px-2 py-0.5 font-mono text-amber-100"
+            >
+              {y}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

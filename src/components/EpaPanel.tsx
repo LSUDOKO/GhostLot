@@ -71,13 +71,8 @@ export function EpaPanel({
   }, [point[0], point[1]]);
 
   return (
-    <section
-      aria-labelledby="epa-h"
-      className="flex flex-col gap-3 rounded border border-zinc-700 p-4"
-    >
-      <h2 id="epa-h" className="text-lg font-semibold text-zinc-100">
-        EPA records nearby
-      </h2>
+    <section id="now" aria-labelledby="epa-h" className="panel scroll-mt-24">
+      <h2 id="epa-h">EPA records nearby</h2>
       {state.s === "loading" && (
         <p role="status" className="text-sm text-zinc-300">
           Checking EPA records within 250 m…
@@ -154,7 +149,7 @@ function EpaBody({ data }: { data: EpaResponse }) {
 
 function RecordItem({ r }: { r: EpaRecordView }) {
   return (
-    <li className="rounded bg-zinc-900 p-2 text-sm">
+    <li className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 text-sm">
       <span className="block font-medium text-zinc-100">{r.name}</span>
       <span className="block text-zinc-300">
         {PROGRAM_NAME[r.program]}

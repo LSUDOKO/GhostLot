@@ -34,13 +34,8 @@ export function OverlayControls(p: Props) {
     .filter((e): e is number => e !== null);
   const maxErr = errors.length ? Math.max(...errors) : null;
   return (
-    <section
-      aria-labelledby="overlay-h"
-      className="flex flex-col gap-4 rounded border border-zinc-700 p-4"
-    >
-      <h2 id="overlay-h" className="text-lg font-semibold text-zinc-100">
-        Old map
-      </h2>
+    <section id="then" aria-labelledby="overlay-h" className="panel scroll-mt-24 gap-4">
+      <h2 id="overlay-h">Old map</h2>
       <TimeSlider years={p.years} value={p.year} onChange={p.onYear} />
       <p role="status" className="text-sm text-amber-100">
         Showing the {p.year} map ({p.shownSheets.length}{" "}
@@ -133,7 +128,7 @@ export function OverlayControls(p: Props) {
             type="button"
             onClick={p.onFlyThrough}
             disabled={p.reducedMotion}
-            className="self-start rounded border border-amber-300 px-3 py-1 text-sm text-amber-100 hover:bg-zinc-800 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60"
+            className="btn-ghost self-start"
           >
             {p.reducedMotion ? "Fly-through off (reduced motion)" : "Fly-through"}
           </button>

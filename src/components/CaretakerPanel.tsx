@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { narrationScript, type NarrationInput } from "@/core/narration";
 
@@ -98,13 +99,25 @@ export function CaretakerPanel({ input }: { input: NarrationInput }) {
   };
 
   return (
-    <section
-      aria-labelledby="caretaker-h"
-      className="flex flex-col gap-3 rounded border border-zinc-700 p-4"
-    >
-      <h2 id="caretaker-h" className="text-lg font-semibold text-zinc-100">
-        The Caretaker
-      </h2>
+    <section id="tour" aria-labelledby="caretaker-h" className="panel scroll-mt-24">
+      <div className="relative -mx-5 -mt-5 mb-1 aspect-[16/8] overflow-hidden rounded-t-xl">
+        {/* AI-painted narrator (fictional), not a real person. */}
+        <Image
+          src="/art/caretaker.webp"
+          alt=""
+          fill
+          sizes="26rem"
+          className="object-cover object-[60%_30%]"
+        />
+        <span
+          aria-hidden="true"
+          data-speaking={current !== null}
+          className="lantern-glow pointer-events-none absolute top-[46%] left-[25%] h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,196,92,0.55),transparent_65%)] mix-blend-screen"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-transparent to-transparent" />
+      </div>
+      <p className="eyebrow">The tour</p>
+      <h2 id="caretaker-h">The Caretaker</h2>
       <p className="text-sm text-zinc-300">
         A short spoken tour, built only from the records shown here.
       </p>
@@ -113,7 +126,7 @@ export function CaretakerPanel({ input }: { input: NarrationInput }) {
           type="button"
           onClick={play}
           disabled={supported === null}
-          className="rounded border border-amber-300 px-3 py-1 text-sm text-amber-100 hover:bg-zinc-800 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60"
+          className="btn-lamp text-sm"
         >
           {current === null ? "Play the tour" : "Restart"}
         </button>
@@ -121,7 +134,7 @@ export function CaretakerPanel({ input }: { input: NarrationInput }) {
           type="button"
           onClick={stop}
           disabled={current === null}
-          className="rounded border border-zinc-500 px-3 py-1 text-sm text-zinc-100 hover:bg-zinc-800 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60"
+          className="rounded-lg border border-zinc-500 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-800 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300 disabled:opacity-60"
         >
           Stop
         </button>
@@ -138,8 +151,8 @@ export function CaretakerPanel({ input }: { input: NarrationInput }) {
             aria-current={current === i ? "true" : undefined}
             className={
               current === i
-                ? "rounded bg-zinc-800 p-1 text-amber-100"
-                : "p-1 text-zinc-200"
+                ? "rounded-md border-l-2 border-amber-300 bg-amber-300/10 px-2 py-1 font-display text-base text-amber-100"
+                : "px-2 py-1 text-zinc-200"
             }
           >
             {l.text}

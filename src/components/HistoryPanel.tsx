@@ -75,13 +75,8 @@ export function HistoryPanel({
   }, [point[0], point[1]]);
 
   return (
-    <section
-      aria-labelledby="history-h"
-      className="flex flex-col gap-3 rounded border border-zinc-700 p-4"
-    >
-      <h2 id="history-h" className="text-lg font-semibold text-zinc-100">
-        What the old maps show
-      </h2>
+    <section id="evidence" aria-labelledby="history-h" className="panel scroll-mt-24">
+      <h2 id="history-h">What the old maps show</h2>
       {state.s === "loading" && (
         <p role="status" className="text-sm text-zinc-300">
           Reading the map sheets around this lot…
@@ -146,7 +141,10 @@ function HistoryBody({ data }: { data: HistoryResponse }) {
       ) : (
         <ul aria-label="Historic uses" className="flex flex-col gap-3">
           {sorted.map((u, i) => (
-            <li key={`${u.sheetId}-${i}`} className="flex gap-3 rounded bg-zinc-900 p-2">
+            <li
+              key={`${u.sheetId}-${i}`}
+              className="flex gap-3 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3"
+            >
               {/* LoC IIIF serves the exact crop the claim came from. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
