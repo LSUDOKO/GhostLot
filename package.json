@@ -13,7 +13,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:pbt": "vitest run --project core",
+    "test:pbt": "vitest run src/core src/extract src/lib/jpeg",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "ci": "npm run lint && npm run typecheck && npm run format:check && npm test && npm run build",

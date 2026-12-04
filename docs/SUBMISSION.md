@@ -33,7 +33,7 @@ the dead tech of this Resurrection: paper maps brought back as live data.
 
 - **Address to old maps:** 21 cities, 131 map volumes and 8,822 georeferenced sheets (1884–1929).
 - **Old map over today's street:** an edition slider and swipe compare.
-- **AI map reading:** qwen3.8-27b on Groq, with Claude on Amazon Bedrock as the fallback. It reads the labels near the lot and sorts them into hazard categories. Each label shows its crop; when the model's answer fails the schema, the sheet is shown as not read.
+- **AI map reading:** qwen3.8-27b on Groq; Claude on Amazon Bedrock is used instead when no Groq key is set. It reads the labels near the lot and sorts them into hazard categories. Each label shows its crop; when the model's answer fails the schema, the sheet is shown as not read.
 - **EPA cross-check:** facility, cleanup and underground-tank records near the lot, with source links. Shared placeholder coordinates are flagged as uncertain, and private names are withheld.
 - **Haunting Score:** every factor listed, with the disclaimer next to it. Contamination is always "may".
 - **3D ghost buildings and a VR time machine:** blocks rebuilt from the map colours (pink brick, yellow frame, blue stone), walkable on screen, in a Quest browser or in Meta's emulator.
@@ -50,15 +50,31 @@ Quest 3 emulator), all in CI.
 
 ### How we used Kiro
 
-- **Steering:** 7 steering files set the rules every change followed, including data ethics: public-domain maps only, "may" wording, a disclaimer next to every score, and the Sanborn colour legend.
-- **Specs:** F1 to F12 each have a Kiro spec with EARS requirements, a design and tasks (`.kiro/specs/`). Correctness properties in the specs became fast-check tests. Later additions (the city rebuild, 20 more cities, the Groq model) were built without new specs.
-- **Property-based tests found real bugs** (and a few bugs in the tests themselves), logged with counterexamples in `docs/KIRO_LOG.md`. Examples:
-  - a heading of `-5e-324` that wrapped to exactly 360°
-  - an evidence crop 40 px past the image edge
-- **Review:** a review pass (a general review agent standing in for the configured `pr-reviewer` agent) found that a failed map reading scored as a false "Calm" all-clear. It was fixed so that a score needs at least one read sheet, and properties now guard it.
-- **MCP (configured):** workspace MCP servers in `.kiro/settings/mcp.json`, plus GhostLot's own `ghostlot-mcp`, which Kiro can call. Not yet logged in use.
-- **Hooks and custom agents** are configured in `.kiro/hooks/` and `.kiro/agents/`.
-- **Kiro Crew "Night Shift":** recheck EPA records for watched lots and build city indexes (`crew/`). The first live recheck at High & Broad found 19 records (reports are written locally, not committed).
+Every claim below links to proof in the repo. Commit list: `git log --grep "Co-authored-by: Kiro"`.
+
+**Kiro CLI, Crew and how they differ.** The project was built in **Kiro CLI**: the foundation (PR #1) and every feature F1 to F12 (PRs #22 to #34) are commits co-authored by Kiro, 15 in total. Kiro CLI suited a spec, then tasks, then PR loop driven from the terminal. **Kiro Crew** runs the "Night Shift" bots on a schedule (cron `ghostlot-epa-recheck`), which the CLI cannot do: the CLI is for building, Crew is for keeping the data fresh after we stop typing.
+
+**Spec-driven development.** Each feature has a Kiro spec in `.kiro/specs/` (`fNN-name/requirements.md`, `design.md`, `tasks.md`). Requirements are EARS ("WHEN … THE SYSTEM SHALL …"); each design ends with correctness properties; tasks put the property test before the code. Kiro implemented one spec per PR, ticking tasks as they landed. Compared with vibe coding, each PR had a fixed target and a test plan before any code, and building to the spec surfaced data problems early (F1: key maps made almost every point look covered, so the index keeps only main-content sheets). The three features added later (city rebuild, 20 more cities, Groq model) were first built without specs; Kiro's `spec-writer` agent then wrote retroactive specs from the code (f13 to f15, marked as retroactive).
+
+**Steering.** 7 files in `.kiro/steering/`: product, tech, structure, testing, git workflow, **data ethics** and the **Sanborn legend**. The two domain files made the biggest difference. Data ethics forced "may" wording for contamination, a disclaimer next to every score and public-domain (pre-1931) maps only, in every feature without repeating it in prompts. The Sanborn legend gave Kiro the map colour code (pink brick, yellow frame, blue stone), which became both the AI prompt and the 3D rebuild.
+
+**Custom agents.** 5 agents in `.kiro/agents/`: `spec-writer`, `pbt-engineer`, `data-verifier`, `ui-polisher`, `pr-reviewer`, each with its own prompt and a restricted tool list (the spec writer may read code but writes only specs). We ran `spec-writer` from Kiro CLI (`kiro-cli chat --agent spec-writer`) to bring every spec up to date with the shipped code.
+
+**Agent hooks (configured).** 5 hooks in `.kiro/hooks/`: run the property tests when a `src/core` file is saved, guard the model-output schema, run an accessibility check on UI changes, keep the MCP docs in sync with `mcp/src/tools.ts`, and append to `docs/KIRO_LOG.md` when a task finishes.
+
+**MCP.** `.kiro/settings/mcp.json` connects Kiro to `aws-docs`, `fetch`, `github`, `playwright` and GhostLot's **own** MCP server. Kiro's logs show it loading these servers' tools, including `ghostlot` on 2026-12-03. Building GhostLot as an MCP server (`mcp/`: `sheets_for`, `history_at`, `haunting_score`, `sweep`) means Kiro, or any agent, can ask "what stood here?" while it works.
+
+**Property-based testing.** 73 fast-check properties in 22 files (`npm run test:pbt`), written from the spec properties. They found bugs unit tests missed, logged with counterexamples in `docs/KIRO_LOG.md`, for example:
+
+- a heading of `-5e-324` that wrapped to exactly 360°
+- an evidence crop 40 px past the image edge (found by CI at 500 runs)
+- an unstable sort when two places differ only in coverage
+
+PBT also caught weak tests: a "every factor is listed" property that could never fail was rewritten.
+
+**Review.** A review pass found that a failed map reading scored as a false "Calm" all-clear; it was fixed so a score needs at least one read sheet, and properties now guard it.
+
+**Kiro powers.** Not used in this project.
 
 ### Challenges
 

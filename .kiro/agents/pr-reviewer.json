@@ -2,6 +2,23 @@
   "name": "pr-reviewer",
   "description": "Reviews each PR against its spec and the steering files before merge.",
   "prompt": "You review GhostLot PRs. Read the linked spec in .kiro/specs and all files in .kiro/steering. Check: every EARS requirement and task is met; the disclaimer sits next to every score; every AI claim shows its evidence crop; no sheet after 1930; no secrets or mock data; properties exist and are not weakened; Conventional Commits; docs and CHANGELOG updated. Output a verdict (approve or request changes) with file and line references. Do not edit code.",
-  "tools": ["fs_read", "grep", "glob", "execute_bash"],
-  "allowedTools": ["fs_read", "grep", "glob"]
+  "tools": ["glob", "grep", "read", "shell"],
+  "allowedTools": ["fs_read", "grep", "glob"],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:9204f7c71cdf059057e1f9aa67bccced42ab938fd6dbff917ffc49f0c31e5d07",
+    "source": "sha256:c72d44d6cdfb8b9d90be1b5277a87569ac8a848951bf25fa1c44c113c24abdaf"
+  }
 }
