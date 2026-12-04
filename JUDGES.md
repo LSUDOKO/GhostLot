@@ -1,0 +1,70 @@
+# Judges' guide
+
+A 3-minute audit path for GhostLot, grouped by the Kiroween 2026 criteria. Each row gives the claim as the README
+states it, the code that does it, and a check you can run yourself. The checks need no keys: they hit the live site
+or run the tests in a fresh clone (`npm install`, then the command).
+
+Live site: https://ghostlot-nu.vercel.app · VR: https://ghostlot-nu.vercel.app/vr · Test lot used below: High & Broad,
+Columbus, Ohio (`lat=39.962161&lon=-83.000705`).
+
+All results below were run on 2026-12-04 against production and `main` at `777db43`.
+
+## Potential impact
+
+| #   | Claim                                                               | Code                                                                        | Check                                                                                                                                                | Status   |
+| --- | ------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | An address returns the pre-1931 Sanborn editions that cover the lot | `src/lib/sheet-index.ts` `loadSheetIndex`, `src/app/api/v1/sheets/route.ts` | `curl -s "https://ghostlot-nu.vercel.app/api/v1/sheets?lat=39.962161&lon=-83.000705"` → 2 editions (1891, 1921), attribution `OldInsuranceMaps; LOC` | Verified |
+| 2   | 21 cities, 131 map volumes, 8,822 georeferenced sheets (1884–1929)  | `src/lib/data/*.sheets.json`, `src/lib/places.ts` `coveredPlaces`           | `ls src/lib/data/*.sheets.json \| wc -l` → 21; `jq -s 'map(.sheets \| length) \| add' src/lib/data/*.sheets.json` → 8822                             | Verified |
+| 3   | Only public-domain editions (1930 or earlier) are used              | `src/core/disclaimer.ts` `filterPublicDomainEditions`, `MAX_EDITION_YEAR`   | `npx vitest run src/core/disclaimer.test.ts`                                                                                                         | Verified |
+| 4   | Free, no account, works on a phone                                  | Deployed on Vercel; no auth code in `src/`                                  | Open the live site on a phone; `docs/media/mobile.gif`                                                                                               | Verified |
+
+## Technological implementation (Kiro)
+
+| #   | Claim                                                                                                     | Code                                                                                            | Check                                                            | Status                                                                               |
+| --- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 5   | 7 steering files guide every change (product, tech, structure, data ethics, Sanborn legend, testing, git) | `.kiro/steering/`                                                                               | `ls .kiro/steering`                                              | Verified                                                                             |
+| 6   | Each of the 12 features (F1–F12) was built from a spec: requirements, design, tasks                       | `.kiro/specs/f01-address-search` … `f12-crew-bots`                                              | `ls .kiro/specs/*/` → 36 files                                   | Verified                                                                             |
+| 7   | 5 agent hooks configured: property tests on save, schema guard, a11y check, MCP docs sync, log on task    | `.kiro/hooks/*.kiro.hook`                                                                       | `ls .kiro/hooks`                                                 | **Configured**: KIRO_LOG does not yet record them in use                             |
+| 8   | 5 custom agents configured (spec writer, PBT engineer, data verifier, UI polisher, PR reviewer)           | `.kiro/agents/*.json`                                                                           | `ls .kiro/agents/*.json`                                         | **Configured**: KIRO_LOG does not yet record them in use                             |
+| 9   | GhostLot is itself an MCP server Kiro can call (`sheets_for`, `history_at`, `haunting_score`, `sweep`)    | `mcp/src/tools.ts` `TOOLS`; workspace config `.kiro/settings/mcp.json`                          | `npm --prefix mcp install && npm --prefix mcp test` → 1 passed   | Verified                                                                             |
+| 10  | Property-based tests caught real bugs (and some test bugs), logged with counterexamples                   | 73 `fc.property` calls in 22 files under `src/`; `docs/KIRO_LOG.md` "Property-test bugs caught" | `npm run test:pbt`                                               | Verified                                                                             |
+| 11  | Kiro Crew "Night Shift" bots keep data fresh (EPA recheck, sheet indexing)                                | `crew/`, `scripts/night-shift/run.ts`, `src/core/ledger.ts`                                     | `crew/install.sh`; KIRO_LOG F12 entry (one live run, 19 records) | **Partial**: schedules are installed per machine and reports stay local (gitignored) |
+
+## The product works end to end
+
+| #   | Claim                                                                                     | Code                                                                                | Check                                                                                                                                                         | Status                                                        |
+| --- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 12  | A vision model on Groq reads the map labels (`qwen/qwen3.8-27b`); Bedrock is the fallback | `src/lib/bedrock.ts` `aiModel`, `readImage`                                         | `curl -s "https://ghostlot-nu.vercel.app/api/v1/history?lat=39.962161&lon=-83.000705" \| jq .readBy` → `"qwen3.8-27b on Groq"` (first call can take a minute) | Verified                                                      |
+| 13  | Every AI claim shows the map crop it came from                                            | `src/lib/history-service.ts` (`evidenceCropUrl` via `iiifRegionUrl`)                | Same call: `jq '[.uses[] \| has("evidenceCropUrl")] \| all'` → `true` (5 of 5 uses)                                                                           | Verified                                                      |
+| 14  | A sheet whose model output fails the schema is marked not read                            | `src/extract/schema.ts` `ModelOutputSchema`; `src/core/reading.ts` `MIN_CONFIDENCE` | Same call: the 1891 sheet is `invalid_output`; `npx vitest run src/extract`                                                                                   | Verified                                                      |
+| 15  | With no AI configured, the panel shows the real crops and makes no claims                 | `src/core/readiness.ts`                                                             | e2e `e2e/history.spec.ts` "F3: without Bedrock the panel shows the real map crops and no claims"                                                              | Verified                                                      |
+| 16  | EPA records near the lot are cross-checked, with source links                             | `src/core/epa.ts`, `src/app/api/v1/epa/route.ts`                                    | `curl -s ".../api/v1/epa?lat=39.962161&lon=-83.000705" \| jq '.records \| length'` → 19 records, 5 sources                                                    | Verified                                                      |
+| 17  | Every Haunting Score carries the disclaimer                                               | `src/core/disclaimer.ts` `DISCLAIMER`; `src/app/api/v1/score/route.ts`              | `curl -s ".../api/v1/score?lat=39.962161&lon=-83.000705" \| jq .disclaimer` → "Screening tool, not a Phase I ESA or legal advice. Talk to a professional."    | Verified                                                      |
+| 18  | Area sweep ranks schools and parks by score and exports CSV                               | `src/app/api/v1/sweep/route.ts` (≤2 km², 40 places)                                 | e2e `e2e/sweep.spec.ts`                                                                                                                                       | Verified (live API allows one sweep per 2 minutes per client) |
+| 19  | Tests: about 185 unit and property tests, 16 e2e tests, all green in CI                   | `src/**/*.test.ts`, `e2e/`, `.github/workflows/ci.yml`                              | `npm test` → all pass (the linked CI run: 184 passed, 3 skipped); [CI run on `main`](https://github.com/LSUDOKO/GhostLot/actions/runs/47373015154)            | Verified                                                      |
+
+## Design
+
+| #   | Claim                                                                 | Code                                                               | Check                                                                           | Status                                                         |
+| --- | --------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 20  | No detectable accessibility violations on the home page               | `e2e/smoke.spec.ts` (axe)                                          | `npm run e2e -- smoke`                                                          | Verified                                                       |
+| 21  | Old map over today's streets with an edition slider and swipe compare | `src/components/` (MapLibre overlay)                               | e2e `e2e/time-slider.spec.ts`; `docs/media/website.gif`                         | Verified                                                       |
+| 22  | Enters immersive VR in Meta's Quest 3 emulator                        | `src/components/city/emulate.ts`, `src/components/TimeMachine.tsx` | e2e `e2e/time-machine.spec.ts` "enters immersive VR"; open `/vr?emulate=quest3` | Verified in the emulator. **Not yet tested on a real headset** |
+| 23  | Phone AR "ghost lens"                                                 | `e2e/xr.spec.ts`                                                   | Desktop fallback only                                                           | **Partial**: needs an ARCore phone for an on-device check      |
+
+## Innovation
+
+| #   | Claim                                                                                                                                                                     | Code                                                                            | Check                                                             | Status   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------- |
+| 24  | 3D blocks are rebuilt from the Sanborn colour code (pink brick, yellow frame, blue stone, brown fireproof); heights are estimates                                         | `src/core/reconstruct.ts` `classifyRgb`, `reconstruct`, `storiesFor`            | `npx vitest run src/core/reconstruct.test.ts`; `/vr?q=Washington` | Verified |
+| 25  | Map labels are classified into hazard categories (fuel storage, gas station, dry cleaning, paint and varnish, foundry, tannery, gas plant…) and reconciled with the model | `src/core/hazard.ts` `classifyLabel`; `src/core/reading.ts` `reconcileCategory` | `npx vitest run src/core/hazard.test.ts`                          | Verified |
+
+## Not done yet
+
+- No outside users or feedback yet.
+- AR and VR are tested in emulators and desktop fallbacks, not on a real phone or headset.
+- On Groq's free tier the model can loop on dense 1891 sheets and hit its token cap; those sheets show as not read.
+- The Haunting Score counts hazards read from the maps. EPA records raise a hazard the maps already show but do not create a score on their own, so a lot can read "Calm" with EPA records listed beside it. When only some sheets are read, the score covers those and says so (for example "1 of 2 sheets").
+- The Groq model in production has not yet been scored against a golden set of hand-labelled crops (F3 task 7).
+- The live API is rate-limited per client (the sweep allows one call every 2 minutes).
+- Old maps show past use, not proof of contamination. GhostLot is a screening tool, not a Phase I ESA.
