@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Records the README demo media from a running GhostLot: real pages, real maps, nothing mocked.
-// Writes WebM videos and PNG screenshots to docs/media/; scripts/demo-gifs.sh turns the videos into GIFs.
+// Writes WebM videos and PNG screenshots to docs/media/; scripts/demo-gifs.sh turns them into the GIFs and JPEGs the README shows.
 //
-// Usage: node scripts/record-demo.mjs [baseUrl]   (default http://localhost:3000)
+// Usage: node scripts/record-demo.mjs [baseUrl] [session,...]
+//   baseUrl defaults to http://localhost:3000; sessions: website, mobile, vr-quest3, vr-desktop (default all).
 import fs from "node:fs/promises";
 import path from "node:path";
 import { chromium, devices } from "@playwright/test";
 
 const BASE = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
+const ONLY = process.argv[3]?.split(",");
 const OUT = path.resolve("docs/media");
 const RAW = path.join(OUT, "raw");
 await fs.mkdir(RAW, { recursive: true });
@@ -24,6 +26,7 @@ const browser = await chromium.launch({
 
 /** One recorded session; the video is saved as raw/<name>.webm. */
 async function record(name, contextOptions, run) {
+  if (ONLY && !ONLY.includes(name)) return;
   const size = contextOptions.viewport;
   const ctx = await browser.newContext({
     ...contextOptions,
@@ -100,32 +103,36 @@ await record("vr-quest3", { viewport: { width: 1280, height: 720 } }, async (pag
   await page.locator('[data-xr="presenting"]').waitFor();
   await pause(page, 2500);
   await shot(page, "vr-quest3-headset");
-  // Look left and right by turning the emulated headset.
+  // The viewer starts on a street facing the nearest building. Look around with
+  // the headset, step back with the left stick, snap-turn with the right stick
+  // and walk down the street.
   await page.evaluate(async () => {
     const d = window.__iwer;
+    const c = d.controllers;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    for (let i = 0; i <= 60; i++) {
-      const yaw = Math.sin((i / 60) * Math.PI * 2) * 0.7;
+    const stick = async (hand, x, y, ms) => {
+      c[hand].updateAxes("thumbstick", x, y);
+      await sleep(ms);
+      c[hand].updateAxes("thumbstick", 0, 0);
+    };
+    for (let i = 0; i <= 50; i++) {
+      const yaw = Math.sin((i / 50) * Math.PI * 2) * 0.6;
       d.quaternion.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
       await sleep(80);
     }
-  });
-  // Walk forward with the left stick, then snap-turn with the right.
-  await page.evaluate(async () => {
-    const c = window.__iwer.controllers;
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    c.left.updateAxes("thumbstick", 0, -1);
-    await sleep(3500);
-    c.left.updateAxes("thumbstick", 0, 0);
+    await stick("left", 0, 1, 2500); // step back from the house
+    await sleep(500);
     for (let i = 0; i < 3; i++) {
-      c.right.updateAxes("thumbstick", 1, 0);
-      await sleep(400);
-      c.right.updateAxes("thumbstick", 0, 0);
-      await sleep(700);
+      await stick("right", 1, 0, 300); // 3 x 30 degrees: face along the street
+      await sleep(600);
     }
-    c.left.updateAxes("thumbstick", 0, -1);
-    await sleep(2500);
-    c.left.updateAxes("thumbstick", 0, 0);
+    await stick("left", 0, -1, 4000); // walk the street
+    await sleep(500);
+    for (let i = 0; i < 6; i++) {
+      await stick("right", -1, 0, 300); // turn around
+      await sleep(500);
+    }
+    await stick("left", 0, -1, 3000);
   });
   await pause(page, 1000);
   await shot(page, "vr-quest3-street");
