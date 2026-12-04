@@ -37,6 +37,9 @@ type Loaded = {
   groups: number[][];
 };
 
+/** Farthest a mapped block may be to stand in for an uncovered address. */
+const NEAREST_MAX_M = 2000;
+
 export const RECONSTRUCTION_NOTE =
   "Reconstructed from Sanborn fire-insurance map colours: footprints and materials come from the map; heights, windows and lamps are estimated. Not a photograph.";
 
@@ -120,6 +123,16 @@ export function TimeMachine({ places, picks }: { places: Place[]; picks: Pick[] 
     }
     let res = await fetch(`/api/v1/sheets?lat=${point[1]}&lon=${point[0]}`);
     let data: SheetsResponse = await res.json();
+    // Only stand in for a nearby block; a block in another city is not this street.
+    if (
+      res.ok &&
+      data.overlaySheets.length === 0 &&
+      data.nearest &&
+      data.nearest.distanceMeters > NEAREST_MAX_M
+    )
+      return say(
+        `No old maps cover ${label} yet. GhostLot has old maps for ${places.map((p) => p.name).join(", ")}.`,
+      );
     if (res.ok && data.overlaySheets.length === 0 && data.nearest) {
       point = data.nearest.center;
       label = `${label} (nearest mapped block, ${Math.round(data.nearest.distanceMeters)} m away)`;

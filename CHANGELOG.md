@@ -11,6 +11,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - In VR: a floating keyboard panel (trigger to press or teleport, grip to show/hide, left stick to walk, right stick to turn). You start on a street facing the nearest building.
 - `?emulate=quest3` loads Meta's Immersive Web Emulator (IWER) with a Quest 3 runtime, for trying VR without a headset; e2e tests use it.
 - Linked from the landing page and from the AR / VR card on results.
+- An address outside the old maps says so; it only stands in for a mapped block within 2 km, never one in another city.
 
 ### Design
 
