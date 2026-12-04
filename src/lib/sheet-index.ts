@@ -1,5 +1,5 @@
 import { z } from "zod";
-import columbus from "./data/columbus-oh.sheets.json";
+import { LOCALES } from "./data";
 
 const Tuple2 = z.tuple([z.number(), z.number()]);
 
@@ -43,8 +43,14 @@ export type SheetIndex = z.infer<typeof IndexSchema>;
 
 let cached: SheetIndex | null = null;
 
-/** The pre-built sheet index (scripts/build-sheet-index.mjs), validated once. */
+/** All pre-built city indexes (scripts/build-sheet-index.mjs), validated and merged once. */
 export function loadSheetIndex(): SheetIndex {
-  cached ??= IndexSchema.parse(columbus);
+  cached ??= LOCALES.map((l) => IndexSchema.parse(l)).reduce((all, l) => ({
+    ...all,
+    locale: `${all.locale},${l.locale}`,
+    generatedAt: all.generatedAt > l.generatedAt ? all.generatedAt : l.generatedAt,
+    editions: [...all.editions, ...l.editions],
+    sheets: [...all.sheets, ...l.sheets],
+  }));
   return cached;
 }

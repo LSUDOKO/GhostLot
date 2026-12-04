@@ -36,7 +36,7 @@ test("a place with no old maps says so and lists the covered ones", async ({ pag
     timeout: 120_000,
   });
   await page.getByLabel("City or US street address").fill("Atlantis");
-  await page.getByRole("button", { name: "Go" }).click();
+  await page.getByRole("button", { name: "Go", exact: true }).click();
   await expect(page.getByRole("status")).toContainText('"Atlantis" is not mapped yet');
   await expect(page.getByRole("status")).toContainText("Columbus");
 });
@@ -54,10 +54,10 @@ test("enters immersive VR in Meta's Quest 3 emulator", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("an address in an unmapped city is not swapped for a block hundreds of km away", async ({
+test("a point in an unmapped city (Anchorage) is not swapped for a block hundreds of km away", async ({
   page,
 }) => {
-  await page.goto("/vr?q=233 S Wacker Dr, Chicago, IL 60606");
+  await page.goto("/vr?q=61.2176, -149.8936");
   await expect(page.getByRole("status")).toContainText("No old maps cover", {
     timeout: 60_000,
   });
