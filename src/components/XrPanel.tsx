@@ -173,6 +173,12 @@ export function XrPanel({
           </div>
         ))}
       </div>
+      <a
+        className="btn-ghost self-start text-sm"
+        href={`/vr?q=${encodeURIComponent(`${lot[1].toFixed(6)}, ${lot[0].toFixed(6)}`)}`}
+      >
+        Walk the whole neighbourhood in VR, rebuilt from the map colours
+      </a>
       {support && !disabled && (
         <p className="text-xs text-zinc-400">
           This browser: AR {support.ar ? "supported" : "not supported"}, VR{" "}
