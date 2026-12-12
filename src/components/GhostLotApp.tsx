@@ -441,7 +441,7 @@ function Landing({
       <div className="relative mx-auto flex min-h-full max-w-6xl flex-col px-6 py-8 sm:px-10">
         <div className="flex items-center gap-2 text-zinc-200">
           <Logo className="h-8 w-8" />
-          <span className="eyebrow text-zinc-300">Kiroween · Resurrection</span>
+          <span className="eyebrow text-zinc-300">Environmental history screening</span>
         </div>
 
         <div className="rise flex max-w-2xl flex-1 flex-col justify-center gap-6 py-12">
