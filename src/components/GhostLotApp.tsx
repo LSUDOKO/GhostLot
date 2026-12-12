@@ -14,7 +14,8 @@ import { HistoryPanel, type HistoryResponse } from "./HistoryPanel";
 import { ScoreCard } from "./ScoreCard";
 import { groupHazards, hauntingScore } from "@/core/score";
 import { readingOutcome } from "@/core/readiness";
-import { matchHazardsToEpa } from "@/core/epa";
+import { matchHazardsToEpa, withinRadius } from "@/core/epa";
+import { buildLotReport } from "@/core/report";
 import { EpaPanel, type EpaResponse } from "./EpaPanel";
 import { GhostCard } from "./GhostCard";
 import { SweepPanel, type SweepResponse } from "./SweepPanel";
@@ -244,6 +245,16 @@ export function GhostLotApp({ coverage }: { coverage: string }) {
               epaNote={epaNote}
               why={history ? (outcome?.why ?? null) : "Reading the map sheets…"}
               note={scoreNote}
+              report={() => ({
+                html: buildLotReport({
+                  address: data.matchedAddress ?? `${data.point[1]}, ${data.point[0]}`,
+                  editions: data.editions,
+                  score,
+                  epa: withinRadius(epaRecords, data.point, 400),
+                  generatedAt: new Date(),
+                }),
+                filename: "ghostlot-lot-history-report.html",
+              })}
             />
           )}
           {shownYear !== null && (

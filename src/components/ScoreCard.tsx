@@ -48,6 +48,7 @@ export function ScoreCard({
   epaNote,
   why,
   note,
+  report,
 }: {
   result: HauntingScore | null;
   /** Two-letter state of the address, for the agency link. */
@@ -58,6 +59,8 @@ export function ScoreCard({
   why?: string | null;
   /** E.g. a partial reading. */
   note?: string | null;
+  /** Builds the downloadable Lot History Report (HTML), when the lot is known. */
+  report?: (() => { html: string; filename: string }) | null;
 }) {
   return (
     <section
@@ -135,6 +138,23 @@ export function ScoreCard({
       >
         {DISCLAIMER}
       </p>
+      {report && (
+        <button
+          type="button"
+          className="self-start rounded-lg border border-amber-300/60 px-3 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/10 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300"
+          onClick={() => {
+            const { html, filename } = report();
+            const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+          }}
+        >
+          Download Lot History Report
+        </button>
+      )}
       <details className="text-sm text-zinc-200">
         <summary className="cursor-pointer font-medium text-zinc-100 focus:outline-2 focus:outline-offset-2 focus:outline-amber-300">
           Next steps
